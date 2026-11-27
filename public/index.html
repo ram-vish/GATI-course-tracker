@@ -423,6 +423,23 @@ button.ico svg{width:15px;height:15px}
 .fb-list li{align-items:flex-start;gap:12px}
 .fb-list li p{margin:4px 0;white-space:pre-wrap}
 .fb-list li.done{opacity:.6}
+.cnames .list{max-height:340px;overflow:auto}
+.totrow td{background:var(--surface-2);font-weight:700;font-size:13px;padding-top:7px;padding-bottom:7px;border-bottom:1px solid var(--line-2);font-variant-numeric:tabular-nums}
+.totrow td .sub{font-weight:400;white-space:nowrap;font-size:11px}
+table.fixed tr.totrow td{overflow:visible}
+.totrow .totc{font-family:var(--font-head)}
+.thsort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:3px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.thsort:hover{color:var(--ink)}
+.thsort:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.thsort.on{color:var(--accent)}
+.thsort i{font-style:normal;font-size:9px;min-width:8px}
+.pcat{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+.combo{position:relative}
+.combo-pop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);max-height:280px;overflow:auto;padding:4px}
+.combo-pop .combo-h{font-size:11px;color:var(--ink-3);padding:4px 8px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--font-head)}
+.combo-pop button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;min-height:0;border-radius:5px;font-size:13px}
+.combo-pop button:hover,.combo-pop button.active{background:var(--surface-2)}
+.combo-pop .combo-new{color:var(--accent);font-weight:600;border-top:1px solid var(--line);border-radius:0 0 5px 5px;margin-top:4px}
 .listbox{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line-2);border-radius:8px;padding:10px 12px}
 .listbox .lb-row{align-items:center}
 .listbox .lb-old{font-size:13px}
@@ -605,7 +622,7 @@ function monthLabel(k){var p=k.split('-');return MON[Number(p[1])-1]+' '+p[0].sl
 function monthLong(k){var p=k.split('-');return MONL[Number(p[1])-1]+' '+p[0];}
 function stamp(iso){if(!iso)return '';var d=new Date(iso);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function sum(o){var t=0;for(var k in o)t+=o[k];return t;}
-function cfg(){var c=S.config||{};var o=c.owners||{};return {schools:Array.isArray(c.schools)&&c.schools.length?c.schools:DEFAULT_SCHOOLS,labs:Array.isArray(c.labs)&&c.labs.length?c.labs:DEFAULT_LABS,holidays:Array.isArray(c.holidays)?c.holidays:[],owners:{G:o.G||[],A:o.A||[],T:o.T||[],I:o.I||[],N:o.N||[]},headNames:c.headNames||{}};}
+function cfg(){var c=S.config||{};var o=c.owners||{};return {schools:Array.isArray(c.schools)&&c.schools.length?c.schools:DEFAULT_SCHOOLS,labs:Array.isArray(c.labs)&&c.labs.length?c.labs:DEFAULT_LABS,holidays:Array.isArray(c.holidays)?c.holidays:[],owners:{G:o.G||[],A:o.A||[],T:o.T||[],I:o.I||[],N:o.N||[]},headNames:c.headNames||{},courseNames:Array.isArray(c.courseNames)?c.courseNames:[]};}
 function gatiLong(g){return g.k==='N'?'NST':g.k+' · '+g.n;}
 function gatiName(k){var g=GATI.filter(function(x){return x.k===k;})[0];return g?g.n:'Unassigned';}
 function modeName(k){var m=MODES.filter(function(x){return x.k===k;})[0];return m?m.n:(k||'—');}
@@ -698,7 +715,7 @@ var NKEYS=['ndays','nbatch','ntpd'];
 /* The courses the current list is drawn from: number and day filters offer only values found here. */
 var NUMSRC=[];
 function ptDisplay(v){for(var i=0;i<PTYPES.length;i++){var g=PTYPES[i];if(v===g.n)return g.k+' - type not set';for(var j=0;j<g.items.length;j++)if(v===ptLabel(g.k,g.items[j][0]))return ptOptText(g.k,g.items[j]);if(v.indexOf(g.k+' · ')===0)return g.k+' - '+v.slice(g.k.length+3);}return v;}
-function ptGroup(v){for(var i=0;i<PTYPES.length;i++){var g=PTYPES[i];if(v===g.n||v.indexOf(g.k+' · ')===0)return g.k;}return '';}
+function ptGroup(v){for(var i=0;i<PTYPES.length;i++){var g=PTYPES[i];if(String(v).toLowerCase()===g.n.toLowerCase()||String(v).indexOf(g.k+' · ')===0)return g.k;}return '';}
 var FKEYS=['gati','school','campus','mode','ptype','elig'];
 function pass(c,f,keys){for(var i=0;i<keys.length;i++){var s=f[keys[i]];if(s&&!s[valOf(c,keys[i])])return false;}return true;}
 function optsFor(key,fy){
@@ -711,7 +728,7 @@ function optsFor(key,fy){
   if(key==='mcats'||key==='tcats')return MCATS.map(function(x){return {k:x[0],n:x[1]};});
   if(key==='kind')return CATSER.map(function(x){return {k:x.k,n:x.n};});
   if(key==='fys')return fyOptions().map(function(y){return {k:String(y),n:fyLabel(y)};});
-  if(/months$/.test(key)){var fm=fy!=null?fyMonths(fy):null;return [9,10,11,0,1,2,3,4,5,6,7,8].map(function(i){return {k:String(i),n:fm?monthLong(fm[i]):MONL[(3+i)%12]};});}
+  if(/months$/.test(key)){var fm=fy!=null?fyMonths(fy):null;return [0,1,2,3,4,5,6,7,8,9,10,11].map(function(i){return {k:String(i),n:fm?monthLong(fm[i]):MONL[(3+i)%12]};});}
   var seen={},out=[],extra=[],blankv=false;
   if(key==='pbr')return PBR.map(function(b){return {k:b,n:b};}).concat([{k:'none',n:'None placed yet'}]);
   if(key==='pbatch'){var bv={},bn=false;NUMSRC.forEach(function(c){if(c.batch)bv[c.batch]=1;else bn=true;});return Object.keys(bv).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true});}).map(function(v){return {k:v,n:v};}).concat(bn?[{k:'-',n:'Not set'}]:[]);}
@@ -753,7 +770,7 @@ function ms(scope,key,label,fy,disabled){
 var FILTER_ICON='<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 2h13a.5.5 0 0 1 .4.8L10 9.2V14a.5.5 0 0 1-.8.4l-2-1.5a.5.5 0 0 1-.2-.4V9.2L1.1 2.8A.5.5 0 0 1 1.5 2z"/></svg>';
 /* A column header with an Excel-style filter button. keys: [[key, section title], ...] */
 function hf(scope,col,keys,label,cls,fy){var id='h:'+scope+'-'+col,open=S.openMs===id,active=keys.some(function(k){return S[scope][k[0]]!=null;});
-  var h='<th'+(cls?' class="'+cls+'"':'')+'><span class="th-f">'+label+'<button type="button" class="hf'+(active?' on':'')+'" id="msb-'+id+'" data-act="ms-toggle" data-ms="'+id+'" aria-expanded="'+open+'" aria-label="Filter '+esc(label)+(active?' (filtered)':'')+'" title="Filter '+esc(label)+'">'+FILTER_ICON+'</button></span>';
+  var h='<th'+(cls?' class="'+cls+'"':'')+'><span class="th-f">'+sortBtn(scope,col,label)+'<button type="button" class="hf'+(active?' on':'')+'" id="msb-'+id+'" data-act="ms-toggle" data-ms="'+id+'" aria-expanded="'+open+'" aria-label="Filter '+esc(label)+(active?' (filtered)':'')+'" title="Filter '+esc(label)+'">'+FILTER_ICON+'</button></span>';
   if(open)h+='<div class="ms-pop hpop" data-for="'+id+'">'+keys.map(function(k){return msBody(scope,k[0],keys.length>1||/months$/.test(k[0])?k[1]:'',fy);}).join('<hr>')+'</div>';
   return h+'</th>';}
 function positionPop(){var pop=document.querySelector('.hpop');if(!pop)return;if(window.innerWidth<=560){pop.style.left='';pop.style.top='';return;}
@@ -792,7 +809,7 @@ function statusPill(st,c){
   if(st==='running'&&c)return '<span class="pill live"><i></i>Running</span>';
 if(st==='running')return '<span class="pill live"><i></i>In progress</span>';if(st==='ended')return '<span class="pill due">Ended · confirm</span>';return '<span class="pill plain">Upcoming</span>';}
 function opts(list,sel,all){return (all?'<option value="">'+esc(all)+'</option>':'')+list.map(function(o){var v=typeof o==='string'?o:o.k,n=typeof o==='string'?o:o.n;return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(n)+'</option>';}).join('');}
-function courseCell(c){var bits=[c.batch,c.client,c.programType].filter(Boolean).map(esc).join(' · ');return '<div class="t" title="'+esc(c.title)+'">'+esc(c.title)+(c.sample?'<span class="tag">Sample</span>':'')+(elig(c)?'':'<span class="tag notp">Non-eligible for throughput</span>')+'</div>'+(bits?'<div class="sub" title="'+bits+'">'+bits+'</div>':'');}
+function courseCell(c){var bits=[c.batch,c.client].filter(Boolean).map(esc).join(' · ');return '<div class="t" title="'+esc(c.title)+'">'+esc(c.title)+(c.sample?'<span class="tag">Sample</span>':'')+(elig(c)?'':'<span class="tag notp">Non-eligible for throughput</span>')+'</div>'+(bits?'<div class="sub" title="'+bits+'">'+bits+'</div>':'');}
 function daysCell(c){var p=plan(c),d=Math.round(p.days*10)/10,notes=[];if(c.sat)notes.push('Saturdays are included');if(c.sun)notes.push('Sundays are included');if(p.over)notes.push('Training days set by hand; '+p.range+' working days in the date range');return notes.length?'<span class="hov"'+tip(notes.join('\n'))+'>'+d+'</span>':String(d);}
 function tpdCell(c,set,label){if(!counted(c))return '<span class="hov muted"'+tip(elig(c)?'Online course. Not counted in throughput days.':'Non-eligible for throughput.')+'>0</span>';
   var p=plan(c),b=eff(c).batch,ks=Object.keys(p.months).sort(),lines=ks.map(function(k){return monthLabel(k)+': '+num(p.months[k]*b);});
@@ -818,7 +835,7 @@ function renderChrome(){
     if(t[0]==='pipeline'&&S.loaded)extra='<span class="count">'+pipeN+'</span>'+(myPipe?'<span class="count alert">'+myPipe+' for you</span>':'');
     if(t[0]==='batches'&&S.loaded)extra='<span class="count">'+runN+' running · '+sbN+' upcoming</span>'+(myBatch?'<span class="count alert">'+myBatch+' for you</span>':'');
     if(t[0]==='actuals'&&S.loaded)extra='<span class="count">'+actN+'</span>'+(reqN&&S.me.isOwner?'<span class="count alert">'+reqN+' edit request'+(reqN>1?'s':'')+'</span>':'')+(myAct?'<span class="count alert">'+myAct+' for you</span>':'');
-    if(t[0]==='placements'&&S.loaded){var plN=cnt(function(c){return c.stage==='actual'&&c.placement===true;}),plTodo=cnt(function(c){return c.stage==='actual'&&c.placement===true&&progFor(c)&&!plRows(c).length;});extra=(plN?'<span class="count">'+plN+'</span>':'')+(plTodo?'<span class="count alert">'+plTodo+' to fill</span>':'');}
+    if(t[0]==='placements'&&S.loaded){var plN=cnt(function(c){return (c.stage==='actual'||c.stage==='running')&&c.placement===true;}),plTodo=cnt(function(c){return (c.stage==='actual'||c.stage==='running')&&c.placement===true&&progFor(c)&&!plRows(c).length;});extra=(plN?'<span class="count">'+plN+'</span>':'')+(plTodo?'<span class="count alert">'+plTodo+' to fill</span>':'');}
     if(t[0]==='setup'&&pend)extra='<span class="count alert">'+pend+' access request'+(pend>1?'s':'')+'</span>';
     return '<a href="#'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+extra+'</a>';}).join('');
   var n='';
@@ -1006,7 +1023,7 @@ function viewPipeline(){
   NUMSRC=dropped?drops:active;
   var list=(dropped?drops:active).filter(function(c){return pass(c,f,FKEYS.concat(NKEYS,dropped?[]:['conf','status']))&&matchQ(c,q)&&datePass(c,f);})
     .sort(function(a,b){return (a.plannedStart||'')<(b.plannedStart||'')?-1:1;});
-  VIEW={list:list,kind:'pipeline'};
+  list=applySort('pf',list);VIEW={list:list,kind:'pipeline'};
   var up=active.filter(canUpload).length,rv=active.filter(canReview).length,cb=active.filter(canConfirmBatch).length;
   var h='<section class="panel"><div class="panel-b filters">'+fyFilter('pf')+ms('pf','campus','Campus')+ms('pf','mode','Mode')+
     '<label class="fld"><span>Search</span><input type="search" id="pf-q" data-pf="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+
@@ -1017,16 +1034,16 @@ function viewPipeline(){
     if(rv)h+='<div class="note warn"><span><b>'+rv+' uploaded course'+(rv>1?'s are':' is')+' waiting for your review.</b> Open the log to confirm it or ask for changes.</span></div>';
     if(cb)h+='<div class="note warn"><span><b>'+cb+' confirmed course'+(cb>1?'s need':' needs')+' the batch confirmed.</b> Confirm the final dates and learners to send '+(cb>1?'them':'it')+' to leadership for approval.</span></div>';}
   if(!active.length&&!drops.length)return h+'<div class="panel"><div class="empty"><h2>The pipeline is empty</h2><p>GATI heads add the courses they expect to bring, with dates, batch size and how likely each one is.</p></div></div>';
-  h+=totalsBox(list,'pipeline');
-  h+='<section class="panel"><div class="scroll">'+tblOpen('pf',[300,112,124,116,88,88,74,78,80,118,200,272])+'<thead><tr>'+hf('pf','course',[['ptype','Programme type']],'Course')+hf('pf','gati',[['gati','Source']],'Source')+hf('pf','school',[['school','School']],'School')+hf('pf','campus',[['campus','Campus']],'Campus')+hf('pf','start',[['smonths','Start month']],'Start','',fy1)+hf('pf','end',[['emonths','End month']],'End','',fy1)+hf('pf','ndays',[['ndays','Training days']],'Days','n')+hf('pf','nbatch',[['nbatch','Batch size']],'Batch','n')+hf('pf','ntpd',[['ntpd','TP days']],'TP days','n')+(dropped?'<th>Reason</th><th>Status</th>':hf('pf','conf',[['conf','Confidence']],'Confidence')+hf('pf','status',[['status','Stage']],'Stage'))+'<th></th></tr></thead><tbody>'+
+  var ps=sums(list);
+  h+='<section class="panel"><div class="scroll">'+tblOpen('pf',[300,118,112,124,116,88,88,74,78,80,118,200,272])+'<thead>'+totRow([totCount(ps.n,'course'),'','','','','','',num(ps.days),num(ps.batch),totTpd(ps.tpd),'','',''])+'<tr class="hrow">'+sth('pf','course','Course')+hf('pf','prog',[['ptype','Programme type']],'Programme')+hf('pf','gati',[['gati','Source']],'Source')+hf('pf','school',[['school','School']],'School')+hf('pf','campus',[['campus','Campus']],'Campus')+hf('pf','start',[['smonths','Start month']],'Start','',fy1)+hf('pf','end',[['emonths','End month']],'End','',fy1)+hf('pf','ndays',[['ndays','Training days']],'Days','n')+hf('pf','nbatch',[['nbatch','Batch size']],'Batch','n')+hf('pf','ntpd',[['ntpd','TP days']],'TP days','n')+(dropped?'<th>Reason</th><th>Status</th>':hf('pf','conf',[['conf','Confidence']],'Confidence')+hf('pf','status',[['status','Stage']],'Stage'))+'<th></th></tr></thead><tbody>'+
     (list.length?list.map(function(c){var can=canEditCourse(c),acts='';
       if(dropped){if(can)acts+='<button class="sm" data-act="restore" data-id="'+esc(c.id)+'">Restore</button>';acts+=logBtn(c);if(S.me.isAdmin)acts+=delBtn(c);}
       else{acts+=logBtn(c);if(canConfirmBatch(c))acts+='<button class="sm primary" data-act="confirm-batch" data-id="'+esc(c.id)+'">Confirm batch</button>';if(can)acts+=icoBtn('edit',c,'Edit',ICO.edit);if(canDrop(c))acts+=icoBtn('drop',c,'Drop from the pipeline',ICO.drop,'danger');if(S.me.isAdmin)acts+=delBtn(c);}
-      return '<tr><td class="c-main">'+courseCell(c)+'</td><td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
+      return '<tr><td class="c-main">'+courseCell(c)+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
         '<td class="nowrap">'+nice(c.plannedStart)+'</td><td class="nowrap">'+nice(c.plannedEnd)+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(c.batchSize)+'</td><td class="n">'+tpdCell(c)+'</td><td>'+(dropped?esc(c.dropReason||'—'):confPill(c.confidence))+'</td><td>'+(dropped?'<span class="pill plain">Dropped</span>':stepsCell(c))+'</td>'+
         '<td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
-      :'<tr><td colspan="12" class="muted">No '+(dropped?'dropped':'pipeline')+' courses match these filters. Use Reset filters above to clear them.</td></tr>')+
-    (canAdd()&&!dropped?'<tr class="addrow"><td colspan="12"><button class="addnew" data-act="add"><b>+</b> Add new course</button></td></tr>':'')+'</tbody></table></div></section>';
+      :'<tr><td colspan="13" class="muted">No '+(dropped?'dropped':'pipeline')+' courses match these filters. Use Reset filters above to clear them.</td></tr>')+
+    (canAdd()&&!dropped?'<tr class="addrow"><td colspan="13"><button class="addnew" data-act="add"><b>+</b> Add new course</button></td></tr>':'')+'</tbody></table></div></section>';
   return h;
 }
 var ICO={edit:'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.1 1.6a1.5 1.5 0 0 1 2.1 0l1.2 1.2a1.5 1.5 0 0 1 0 2.1L5.6 13.7 2 14.5l.8-3.6zM3.9 11.5l-.3 1.4 1.4-.3 7.4-7.4-1.1-1.1z"/></svg>',
@@ -1041,14 +1058,14 @@ function viewActuals(){
   var all=S.courses.filter(function(c){return c.stage==='actual';});NUMSRC=all;
   var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS))&&matchQ(c,q)&&datePass(c,f);})
     .sort(function(a,b){return (a.actualEnd||'')>(b.actualEnd||'')?-1:1;});
-  VIEW={list:list,kind:'completed'};
+  list=applySort('af',list);VIEW={list:list,kind:'completed'};
   var h='<section class="panel"><div class="panel-b filters">'+fyFilter('af')+ms('af','campus','Campus')+ms('af','mode','Mode')+ms('af','elig','Throughput')+
     '<label class="fld"><span>Search</span><input type="search" id="af-q" data-af="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+seg+
     onlineCheck()+resetBtn('af')+hfHint()+'<span class="spacer"></span>'+exportBtn()+(S.me.isAdmin?'<button class="primary" data-act="add-actual">Add completed course</button>':'')+'</div></section>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No completed courses yet</h2><p>When operations complete a running batch, it moves here and is locked.</p></div></div>';
-  h+=totalsBox(list,'completed');
+  var as=sums(list);
   var shown=list.slice(0,300);
-  h+='<section class="panel"><div class="panel-h"><span class="sub">Completed courses are locked. A GATI head requests an edit; the program team approves it. Courses arrive here when operations click Batch completed. Only the admin can add or delete one directly.</span></div><div class="scroll">'+tblOpen('af',[300,112,124,116,88,88,74,104,80,150,110,300])+'<thead><tr>'+hf('af','course',[['ptype','Programme type']],'Course')+hf('af','gati',[['gati','Source']],'Source')+hf('af','school',[['school','School']],'School')+hf('af','campus',[['campus','Campus']],'Campus')+hf('af','start',[['smonths','Start month']],'Start','',fy1)+hf('af','end',[['emonths','End month']],'End','',fy1)+hf('af','ndays',[['ndays','Training days']],'Days','n')+hf('af','nbatch',[['nbatch','Throughput']],'Throughput','n')+hf('af','ntpd',[['ntpd','TP days']],'TP days','n')+'<th>Lab split</th><th>Confirmed</th><th></th></tr></thead><tbody>'+
+  h+='<section class="panel"><div class="scroll">'+tblOpen('af',[300,118,112,124,116,88,88,74,122,80,150,110,300])+'<thead>'+totRow([totCount(as.n,'course'),'','','','','','',num(as.days),num(as.batch)+'<div class="sub">'+num(as.male)+' M · '+num(as.female)+' F</div>',totTpd(as.tpd),'','',''])+'<tr class="hrow">'+sth('af','course','Course')+hf('af','prog',[['ptype','Programme type']],'Programme')+hf('af','gati',[['gati','Source']],'Source')+hf('af','school',[['school','School']],'School')+hf('af','campus',[['campus','Campus']],'Campus')+hf('af','start',[['smonths','Start month']],'Start','',fy1)+hf('af','end',[['emonths','End month']],'End','',fy1)+hf('af','ndays',[['ndays','Training days']],'Days','n')+hf('af','nbatch',[['nbatch','Throughput']],'Throughput','n')+hf('af','ntpd',[['ntpd','TP days']],'TP days','n')+sth('af','labs','Lab split')+sth('af','confirmed','Confirmed')+'<th></th></tr></thead><tbody>'+
     (shown.length?shown.map(function(c){var b=Number(c.actualBatch)||0;
       var sv=(c.plannedStart&&c.actualStart!==c.plannedStart)?'<div class="var">Planned '+nice(c.plannedStart)+'</div>':'';
       var ev=(c.plannedEnd&&c.actualEnd!==c.plannedEnd)?'<div class="var">Planned '+nice(c.plannedEnd)+'</div>':'';
@@ -1059,9 +1076,9 @@ function viewActuals(){
       else if(ownsGati(c)){if(c.unlocked)acts+='<button class="sm primary" data-act="edit" data-id="'+esc(c.id)+'">Edit (unlocked)</button>';else if(!req)acts+='<button class="sm" data-act="request" data-id="'+esc(c.id)+'">Request edit</button>';}
       acts+=logBtn(c);if(S.me.isAdmin)acts+=delBtn(c);
       var fm=c.completedVia==='batches'&&!(c.files||[]).some(function(x){return x.kind==='feedback';})?'<div class="var">Feedback missing</div>':'';
-      return '<tr><td class="c-main">'+courseCell(c)+fm+(req?'<div class="var">Edit requested by '+esc(nameOf(c.editRequest.by))+': '+esc(c.editRequest.reason||'')+'</div>':'')+(c.unlocked?'<div class="var">Unlocked for one edit</div>':'')+'</td><td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
-        '<td class="nowrap">'+nice(c.actualStart)+sv+'</td><td class="nowrap">'+nice(c.actualEnd)+ev+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(b)+mf+bv+'</td><td class="n">'+tpdCell(c)+'</td><td class="labs">'+(labsText(c.labs,c.classPct)?esc(labsText(c.labs,c.classPct)).replace(/ · /g,'<br>'):'<span class="muted">—</span>')+'</td><td><span class="nowrap">'+(c.confirmedAt?esc(stamp(c.confirmedAt).split(',')[0]):'—')+'</span><div class="sub">'+(c.source==='master'?'Master sheet':esc(nameOf(c.confirmedBy)))+'</div></td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>'+(S.openHist.has(c.id)?histRow(c,12):'');}).join('')
-      :'<tr><td colspan="12" class="muted">No completed courses match these filters. Use Reset filters above to clear them.</td></tr>')+(S.me.isAdmin?'<tr class="addrow"><td colspan="12"><button class="addnew" data-act="add-actual"><b>+</b> Add completed course</button></td></tr>':'')+'</tbody></table></div></section>';
+      return '<tr><td class="c-main">'+courseCell(c)+fm+(req?'<div class="var">Edit requested by '+esc(nameOf(c.editRequest.by))+': '+esc(c.editRequest.reason||'')+'</div>':'')+(c.unlocked?'<div class="var">Unlocked for one edit</div>':'')+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
+        '<td class="nowrap">'+nice(c.actualStart)+sv+'</td><td class="nowrap">'+nice(c.actualEnd)+ev+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(b)+mf+'</td><td class="n">'+tpdCell(c)+'</td><td class="labs">'+(labsText(c.labs,c.classPct)?esc(labsText(c.labs,c.classPct)).replace(/ · /g,'<br>'):'<span class="muted">—</span>')+'</td><td><span class="nowrap">'+(c.confirmedAt?esc(stamp(c.confirmedAt).split(',')[0]):'—')+'</span><div class="sub">'+(c.source==='master'?'Master sheet':esc(nameOf(c.confirmedBy)))+'</div></td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>'+(S.openHist.has(c.id)?histRow(c,12):'');}).join('')
+      :'<tr><td colspan="13" class="muted">No completed courses match these filters. Use Reset filters above to clear them.</td></tr>')+(S.me.isAdmin?'<tr class="addrow"><td colspan="13"><button class="addnew" data-act="add-actual"><b>+</b> Add completed course</button></td></tr>':'')+'</tbody></table></div></section>';
   if(list.length>shown.length)h+='<p class="sub">Showing the latest 300 of '+list.length+'. The totals and the Excel export cover all '+list.length+'. Pick a financial year or month to narrow the list.</p>';
   return h;
 }
@@ -1074,7 +1091,7 @@ function viewBatches(){
   var running=S.courses.filter(function(c){return c.stage==='running';}),standby=S.courses.filter(function(c){return c.stage==='standby';});
   var all=isRun?running:standby;NUMSRC=all;
   var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS))&&matchQ(c,q)&&datePass(c,f);}).sort(function(a,b){return eff(a)[isRun?'end':'start']<eff(b)[isRun?'end':'start']?-1:1;});
-  VIEW={list:list,kind:isRun?'running':'standby'};
+  list=applySort('bf',list);VIEW={list:list,kind:isRun?'running':'standby'};
   var dueR=running.filter(function(c){return runStatus(c)==='due'&&progFor(c);}).length,dueS=standby.filter(function(c){return sbStatus(c)==='due'&&progFor(c);}).length;
   var h='<div class="bswitch" role="group" aria-label="Batches"><button data-act="bview" data-v="running" aria-pressed="'+isRun+'"><b>Running batches</b><span>'+running.length+' running'+(dueR?' · '+dueR+' due to complete':'')+'</span></button><button data-act="bview" data-v="standby" aria-pressed="'+!isRun+'"><b>Upcoming batches</b><span>'+standby.length+' approved'+(dueS?' · '+dueS+' to start':'')+'</span></button></div>';
   h+='<section class="panel"><div class="panel-b filters">'+ms('bf','fys','Financial year')+ms('bf','campus','Campus')+ms('bf','mode','Mode')+
@@ -1083,10 +1100,10 @@ function viewBatches(){
   if(isRun&&dueR&&S.me.isOwner)h+='<div class="note warn"><span><b>'+dueR+' running batch'+(dueR>1?'es have':' has')+' reached the end day.</b> Click Batch completed to confirm the final numbers and move '+(dueR>1?'them':'it')+' to Throughput.</span></div>';
   if(!isRun&&dueS&&S.me.isOwner)h+='<div class="note warn"><span><b>'+dueS+' upcoming batch'+(dueS>1?'es have':' has')+' reached the start day.</b> Click Batch started and confirm who turned up, to move '+(dueS>1?'them':'it')+' to Running batches.</span></div>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>'+(isRun?'No batches are running':'No upcoming batches')+'</h2><p>'+(isRun?'When operations click Batch started on an upcoming batch, it shows here until it is completed.':'When leadership approves a confirmed batch, it waits here until its start day.')+'</p></div></div>';
-  h+=totalsBox(list,isRun?'running':'pipeline');
-  var cols=11;
-  h+='<section class="panel"><div class="scroll">'+tblOpen('bf',[300,112,124,116,100,108,74,92,84,190,250])+'<thead><tr>'+hf('bf','course',[['ptype','Programme type']],'Course')+hf('bf','gati',[['gati','Source']],'Source')+hf('bf','school',[['school','School']],'School')+hf('bf','campus',[['campus','Campus']],'Campus')+
-    hf('bf','start',[['smonths','Start month']],isRun?'Started':'Start','',fy1)+hf('bf','end',[['emonths','End month']],isRun?'Expected end':'End','',fy1)+hf('bf','ndays',[['ndays','Training days']],'Days','n')+hf('bf','nbatch',[['nbatch','Learners']],'Learners','n')+hf('bf','ntpd',[['ntpd','TP days']],'TP days','n')+'<th>'+(isRun?'Progress':'Status')+'</th><th></th></tr></thead><tbody>'+
+  var bs=sums(list);
+  var cols=12;
+  h+='<section class="panel"><div class="scroll">'+tblOpen('bf',[300,118,112,124,116,100,108,74,92,84,190,250])+'<thead>'+totRow([totCount(bs.n,'batch'),'','','','','','',num(bs.days),num(bs.batch),totTpd(bs.tpd),'',''])+'<tr class="hrow">'+sth('bf','course','Course')+hf('bf','prog',[['ptype','Programme type']],'Programme')+hf('bf','gati',[['gati','Source']],'Source')+hf('bf','school',[['school','School']],'School')+hf('bf','campus',[['campus','Campus']],'Campus')+
+    hf('bf','start',[['smonths','Start month']],isRun?'Started':'Start','',fy1)+hf('bf','end',[['emonths','End month']],isRun?'Expected end':'End','',fy1)+hf('bf','ndays',[['ndays','Training days']],'Days','n')+hf('bf','nbatch',[['nbatch','Learners']],'Learners','n')+hf('bf','ntpd',[['ntpd','TP days']],'TP days','n')+sth('bf','prog2',isRun?'Progress':'Status')+'<th></th></tr></thead><tbody>'+
     (list.length?list.map(function(c){var e=eff(c),acts='';
       if(isRun){if(progFor(c)&&runStatus(c)==='due')acts+='<button class="sm primary" data-act="bdone" data-id="'+esc(c.id)+'">Batch completed</button>';}
       else if(progFor(c)){acts+='<button class="sm'+(sbStatus(c)==='due'?' primary':'')+'" data-act="bstart" data-id="'+esc(c.id)+'"'+(sbStatus(c)==='due'?'':' disabled title="Available from the start day"')+'>Batch started</button>';}
@@ -1094,7 +1111,7 @@ function viewBatches(){
       var sv=isRun&&c.plannedStart&&e.start!==c.plannedStart?'<div class="var">Planned '+nice(c.plannedStart)+'</div>':'',ev=isRun&&c.plannedEnd&&e.end!==c.plannedEnd?'<div class="var">Planned '+nice(c.plannedEnd)+'</div>':'';
       var bv=isRun&&c.batchSize!=null&&Number(c.batchSize)!==e.batch?'<div class="var">Planned '+num(c.batchSize)+'</div>':'';
       var who=isRun?(c.startedBy?esc(nameOf(c.startedBy)):'—'):(c.batchConfirmedBy?esc(nameOf(c.batchConfirmedBy))+' · '+esc(stamp(c.batchConfirmedAt).split(',')[0]):'—');
-      return '<tr><td class="c-main">'+courseCell(c)+(!hasList(c)?'<div class="var">Learner list to be added</div>':'')+'</td><td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
+      return '<tr><td class="c-main">'+courseCell(c)+(!hasList(c)?'<div class="var">Learner list to be added</div>':'')+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeName(c.mode))+'</div></td>'+
         '<td class="nowrap">'+nice(e.start)+sv+(isRun?'<div class="sub">by '+who+'</div>':'')+'</td><td class="nowrap">'+nice(e.end)+ev+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(e.batch)+bv+'</td><td class="n">'+tpdCell(c)+'</td><td class="prog">'+(isRun?progressCell(c)+'<div>'+statusPill(runStatus(c),c)+'</div>':statusPill(sbStatus(c),c)+'<div class="sub">Confirmed by '+who+'</div>')+'</td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
       :'<tr><td colspan="'+cols+'" class="muted">No batches match these filters. Use Reset filters above to clear them.</td></tr>')+'</tbody></table></div></section>';
   return h;}
@@ -1390,6 +1407,7 @@ function viewSetup(){
     '<section class="panel"><div class="panel-h"><h2>'+(S.me.isAdmin?'People and access':'People')+'</h2></div><div class="panel-b stack">'+(S.me.isAdmin?people:'<ul class="list">'+users.map(function(u){return '<li><span><b>'+esc(u.name||u.id)+'</b></span><span class="sub">'+esc(shortRole(u))+'</span></li>';}).join('')+'</ul>')+'</div></section>'+
     '<section class="panel"><div class="panel-h"><h2>GATI heads</h2></div><div class="panel-b stack">'+heads+'</div></section>'+
     '<section class="panel"><div class="panel-h"><h2>Schools</h2></div><div class="panel-b stack">'+listPanel(c.schools,'schools','New school')+'</div></section>'+
+    '<section class="panel"><div class="panel-h"><h2>Course names</h2><span class="sub">The names offered when a course is added. Keep one name per course.</span></div><div class="panel-b stack cnames">'+listPanel(c.courseNames,'courseNames','New course name')+'</div></section>'+
     '<section class="panel"><div class="panel-h"><h2>Labs</h2><span class="sub">Classroom is always offered as well</span></div><div class="panel-b stack">'+listPanel(c.labs,'labs','New lab')+'</div></section>'+
     '<section class="panel"><div class="panel-h"><h2>Holiday calendar</h2></div><div class="panel-b stack">'+hol+'</div></section>'+
     '<section class="panel"><div class="panel-h"><h2>How the numbers are worked out</h2></div><div class="panel-b prose">'+
@@ -1446,7 +1464,7 @@ function courseForm(c,newActual){
   var ptc=c&&c.ptCat||'',ptk=c&&c.ptCode||'',ptSel=ptc&&ptk?ptc+'|'+ptk:'',ptOther=ptk==='Other'||ptk==='C';
   var showLabs=!isA&&!isR&&!(showReady&&!(c&&c.courseReady));
   openDlg('<form class="dlg" id="cf" novalidate data-id="'+esc(c?c.id:'')+'" data-na="'+(isU?'u':newActual?1:0)+'"><h2>'+(c?(isA?'Edit locked record':isR?'Edit running batch':c.stage==='standby'?'Edit upcoming batch':'Edit pipeline course'):(isU?'Add upcoming batch':newActual?'Add a completed course to Throughput':'Add pipeline course'))+'</h2>'+(fix?'<p class="sub">Course production has started on this course, so its name, GATI source and school are fixed. Dates, numbers and other details can still change.</p>':'')+(isU?'<p class="sub">For a confirmed batch that does not go through the pipeline. It goes straight to Upcoming batches, and operations start it with Batch started on the day.</p>':'')+(newActual===true?'<p class="sub">For a course that has already run and was never in the pipeline. It is saved as a locked actual record.</p>':'')+'<div class="fgrid">'+
-    '<label class="fld wide"><span>Course name</span><input type="text" id="cf-title" value="'+esc(c?c.title:'')+'" maxlength="200"'+fix+'></label>'+
+    '<div class="fld wide"><span>Course name · choose from the list</span><div class="combo"><input type="text" id="cf-title" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="cf-combo" placeholder="Start typing, for example: leader" data-custom="'+(c&&c.title&&!canonName(c.title)?'1':'')+'" value="'+esc(c?c.title:'')+'" maxlength="200"'+fix+'><div class="combo-pop" id="cf-combo" role="listbox" hidden></div></div></div>'+
     '<label class="fld"><span>Client / source organisation</span><input type="text" id="cf-client" value="'+esc(c?c.client:'')+'" maxlength="160" placeholder="Who is sending the learners"></label>'+
     '<label class="fld"><span>Batch / code</span><input type="text" id="cf-batchcode" value="'+esc(c?c.batch:'')+'" maxlength="80" placeholder="e.g. Batch 6, FDP Batch 14"></label>'+
     '<label class="fld"><span>Source</span><select id="cf-gati"'+fix+'>'+opts(GATI.filter(function(g){return gl.indexOf(g.k)>=0||(c&&c.gati===g.k);}).map(function(g){return {k:g.k,n:gatiLong(g)};}),gsel,S.me.isOwner?'Unassigned':(gl.length===1?null:'Choose'))+'</select></label>'+
@@ -1461,7 +1479,7 @@ function courseForm(c,newActual){
     '<div class="fld"><span>Training days · worked out from the dates</span><div class="tdwrap"><input type="number" id="cf-td" min="0" step="1" aria-label="Training days" data-auto="'+(c&&c.trainingDays?0:1)+'" value="'+esc(c&&c.trainingDays?c.trainingDays:'')+'"'+(c&&c.trainingDays?'':' readonly')+'><button type="button" class="sm" data-act="td-toggle">'+(c&&c.trainingDays?'Use dates':'Change')+'</button></div></div>'+
     '<div class="wide incl"><span class="lab">Include</span><label class="check"><input type="checkbox" id="cf-sat"'+(c&&c.sat?' checked':'')+'>Saturday</label><label class="check"><input type="checkbox" id="cf-sun"'+(c&&c.sun?' checked':'')+'>Sunday</label><span class="sub">as training days</span></div>'+
     '<div class="fld wide"><span>Throughput</span><div class="ready-opts"><label class="check"><input type="radio" name="cf-elig" id="cf-elig" value="yes"'+(!c||c.tpEligible!==false?' checked':'')+'>Eligible for throughput</label><label class="check"><input type="radio" name="cf-elig" id="cf-elig-no" value="no"'+(c&&c.tpEligible===false?' checked':'')+'>Non-eligible for throughput · left out of throughput and throughput days</label></div></div>'+
-    (isA?plcField('cf',c?c.placement:null):'')+
+    (isA||isR?plcField('cf',c?c.placement:null):'')+
     (showReady?'<div class="fld wide"><span>Do we have course outline?</span><div class="ready-opts"><label class="check"><input type="radio" name="cf-ready" id="cf-ready-no" value="no"'+(c&&c.courseReady?'':' checked')+'>Request from course production</label><label class="check"><input type="radio" name="cf-ready" id="cf-ready-yes" value="yes"'+(c&&c.courseReady?' checked':'')+'>Already have course outline</label></div></div>':'')+
     (isA?extrasHTML('cf',c):isR?'':labsHTML('cf',c,!showLabs))+
     '<label class="fld wide"><span>Notes</span><textarea id="cf-notes" maxlength="600">'+esc(c?c.notes:'')+'</textarea></label></div>'+
@@ -1495,6 +1513,7 @@ function startForm(c){var t=today();
     '<label class="fld"><span>Actual start date</span><input type="date" id="sf-start" value="'+esc(c.plannedStart>t?t:c.plannedStart)+'" max="'+t+'"></label>'+
     '<label class="fld"><span>Expected end date</span><input type="date" id="sf-end" value="'+esc(c.plannedEnd)+'"></label>'+
     listField('sf',c)+
+    plcField('sf',c.placement!=null?c.placement:null)+
     '<label class="fld wide"><span>Learners present</span><input type="number" id="sf-batch" min="1" step="1" value="'+esc(c.batchSize)+'"></label></div>'+
     '<div class="calc" id="sf-calc"></div><p class="err" id="sf-err" hidden></p>'+
     '<div class="dlg-actions"><button type="button" data-act="dlg-close">Cancel</button><button type="submit" class="primary" id="sf-go">Confirm · move to Running batches</button></div></form>');
@@ -1509,7 +1528,7 @@ function confirmForm(c){
     '<label class="fld wide"><span>Final throughput: learners who completed</span><input type="number" id="mf-batch" min="1" step="1" value="'+esc(e.batch)+'"></label>'+
     genderHTML('mf',c)+
     listField('mf',c,true)+
-    plcField('mf',null)+
+    plcField('mf',c.placement!=null?c.placement:null)+
     '<label class="fld"><span>Feedback (Excel) · optional</span><input type="file" id="mf-fb" accept=".xlsx,.xls,.csv,.pdf"></label>'+
     '<label class="fld"><span>Group photo · optional</span><input type="file" id="mf-ph" accept="image/*"></label></div>'+
     '<div class="calc" id="mf-calc"></div><p class="sub">Files up to 5 MB each; photos are shrunk automatically. They can also be added later from the log. Once completed, this record is locked.</p><p class="err" id="mf-err" hidden></p>'+
@@ -1537,7 +1556,8 @@ function submitCourse(form){
   var td=$('cf-td').dataset.auto==='1'?'':$('cf-td').value;
   var v={title:$('cf-title').value.trim(),client:$('cf-client').value.trim(),batch:$('cf-batchcode').value.trim(),gati:$('cf-gati').value,school:$('cf-school').value,campus:$('cf-campus').value,mode:$('cf-mode').value,notes:$('cf-notes').value.trim(),sat:$('cf-sat').checked,sun:$('cf-sun').checked,tpEligible:$('cf-elig').checked,trainingDays:td!==''&&Number(td)>0?Number(td):null};
   var s=$('cf-start').value,e=$('cf-end').value,b=Math.round(Number($('cf-batch').value));
-  if(!v.title)return showErr('cf','Enter the course name.');
+  if(!v.title)return showErr('cf','Choose the course name.');
+  if(!$('cf-title').disabled){var cn=canonName(v.title);if(cn)v.title=cn;else if($('cf-title').dataset.custom!=='1')return showErr('cf','Choose the course name from the list, or pick "Use … as a new course name" at the bottom of the list.');}
   if((!v.gati&&!S.me.isOwner)||!v.school||!v.campus)return showErr('cf','Choose the GATI source, school and campus.');
   if(!s||!e)return showErr('cf','Enter both dates.');
   if(e<s)return showErr('cf','The end date is before the start date.');
@@ -1547,9 +1567,10 @@ function submitCourse(form){
   else if(!c)return showErr('cf','Choose the programme type.');
   var lb=$('cf-labbox');if(lb&&!lb.hidden&&!isA){var lx=readLabs('cf',!c||c.stage==='pipeline'?needsLabs(v.mode):false);if(lx.err)return showErr('cf',lx.err);v.labs=lx.labs;v.classPct=lx.classPct;}
   if(isA&&e>today())return showErr('cf','An actual end date cannot be in the future.');
-  if(isA){var x=readExtras('cf',b);if(x.err)return showErr('cf',x.err);v.actualStart=s;v.actualEnd=e;v.actualBatch=b;v.labs=x.labs;v.classPct=x.classPct;v.male=x.male;v.female=x.female;if($('cf-plc-yes').checked)v.placement=true;else if($('cf-plc-no').checked)v.placement=false;}
+  if(isA){var x=readExtras('cf',b);if(x.err)return showErr('cf',x.err);v.actualStart=s;v.actualEnd=e;v.actualBatch=b;v.labs=x.labs;v.classPct=x.classPct;v.male=x.male;v.female=x.female;}
   else if(isR){v.actualStart=s;v.expectedEnd=e;v.startBatch=b;}
   else{v.plannedStart=s;v.plannedEnd=e;v.batchSize=b;v.confidence=$('cf-conf')?$('cf-conf').value:(c&&c.confidence||'green');}
+  if($('cf-plc-yes')){if($('cf-plc-yes').checked)v.placement=true;else if($('cf-plc-no').checked)v.placement=false;}
   var rdy=$('cf-ready-yes');if(rdy){v.courseReady=rdy.checked;if(!c||pipeStatus(c)==='awaiting'||pipeStatus(c)==='approved')v.review=rdy.checked?'approved':'awaiting';}
   guard(function(){var now=new Date().toISOString();
     if(!c){v.stage=na?'actual':nu?'standby':'pipeline';v.createdBy=S.me.id;v.createdAt=now;v.updatedAt=now;v.history=[{at:now,by:S.me.id,action:na?'created-actual':nu?'created-standby':'created'}];if(!na){v.review=nu?'leadership':v.courseReady?'approved':'awaiting';v.log=[{at:now,by:S.me.id,kind:'added',text:'Added '+v.title+' · '+nice(v.plannedStart)+' → '+nice(v.plannedEnd)+', '+v.batchSize+' learners'+(nu?' · added directly to Upcoming batches by the program team':'')+(v.courseReady?' · already have course outline, course production skipped':'')+(v.tpEligible?'':' · non-eligible for throughput')}];}
@@ -1579,12 +1600,13 @@ function submitStart(form){
   if(s>today())return showErr('sf','The batch has not started yet. Use a start date of today or earlier.');
   if(e<s)return showErr('sf','The expected end is before the start date.');
   if(!(b>=1))return showErr('sf','Enter the number of learners present.');
+  if(!$('sf-plc-yes').checked&&!$('sf-plc-no').checked)return showErr('sf','Choose whether this batch is placement eligible: Yes or No.');var plc=$('sf-plc-yes').checked;
   var lf=listFileFor('sf',c);
   var go=$('sf-go');go.disabled=true;go.textContent=lf?'Saving the learner list…':'Saving…';
   guard(function(){return (lf?storeFile(lf,c.id,'students'):Promise.resolve(null)).then(function(up){var ups=up?[up]:[],now=new Date().toISOString(),ch=[];
     if(s!==c.plannedStart)ch.push({f:'actualStart',from:c.plannedStart,to:s});if(e!==c.plannedEnd)ch.push({f:'expectedEnd',from:c.plannedEnd,to:e});if(b!==Number(c.batchSize))ch.push({f:'startBatch',from:c.batchSize,to:b});
-    return courseRef(c.id).update({stage:'running',actualStart:s,expectedEnd:e,startBatch:b,startedBy:S.me.id,startedAt:now,updatedAt:now,updatedBy:S.me.id,files:(c.files||[]).filter(function(x){return !(up&&x.kind==='students');}).concat(ups),log:(c.log||[]).concat([logEntry('started','Batch started '+nice(s)+' with '+b+' learners (planned '+num(c.batchSize)+')'+(up?'':' · learner list to follow'),ups)]),history:hist(c,{action:'started',changes:ch})});})
-      .then(function(){closeDlg();toast('Batch started. It is now in Running batches.');})
+    return courseRef(c.id).update({stage:'running',placement:plc,actualStart:s,expectedEnd:e,startBatch:b,startedBy:S.me.id,startedAt:now,updatedAt:now,updatedBy:S.me.id,files:(c.files||[]).filter(function(x){return !(up&&x.kind==='students');}).concat(ups),log:(c.log||[]).concat([logEntry('started','Batch started '+nice(s)+' with '+b+' learners (planned '+num(c.batchSize)+')'+(up?'':' · learner list to follow'),ups)]),history:hist(c,{action:'started',changes:ch})});})
+      .then(function(){var lff=lf;closeDlg();if(plc)seedPlacements(c.id,lff);toast('Batch started. It is now in Running batches'+(plc?' and Placements.':'.'));})
       .catch(function(err){go.disabled=false;go.textContent='Confirm · move to Running batches';if(err&&err.code==='too-big')return showErr('sf',err.name+' is larger than 5 MB.');throw err;});});}
 var STUDENT_COLS=['Sr No','Full name','Gender (Male/Female)','Mobile','Email','Organisation / college','Designation / branch','City','Remarks'];
 function studentTemplate(){if(typeof XLSX==='undefined')return toast('Excel could not load. Reload the page and try again.');var c=byId(($('sf')||$('mf')||$('cbf')||{dataset:{}}).dataset.id)||byId(S.logId)||{};
@@ -1612,7 +1634,7 @@ function submitConfirm(form){
   if(typeof XLSX==='undefined')return showErr('mf','Excel could not load. Reload the page and try again.');
   go.disabled=true;(sl?sl.arrayBuffer():studentListAB(c)).then(function(ab){var n=parseStudents(ab).length;go.disabled=false;
     if(n!==b)return showErr('mf','The learner list has '+n+' learner'+(n===1?'':'s')+', but the final throughput is '+b+'. They must match.');
-    var nr=parseStudents(ab).filter(function(x){return !x.regno;}).length;if(nr)return showErr('mf',nr+' learner'+(nr===1?' has':'s have')+' no registration number. Every learner needs one before the batch is completed: use "Type or paste the list" to add them, or upload the final file.');finishConfirm(c,ef,s,e,b,x,plc,fb,ph,sl,go);})
+    var nr=parseStudents(ab).filter(function(x){return !x.regno;}).length;if(nr&&!($('mf-noreg')&&$('mf-noreg').checked))return showErr('mf',nr+' learner'+(nr===1?' has':'s have')+' no registration number. Every learner needs one before the batch is completed: use "Type or paste the list" to add them, or upload the final file.');finishConfirm(c,ef,s,e,b,x,plc,fb,ph,sl,go);})
     .catch(function(){go.disabled=false;showErr('mf','The learner list could not be read. Upload it again or type it in.');});
 }
 function finishConfirm(c,ef,s,e,b,x,plc,fb,ph,sl,go){
@@ -1620,7 +1642,7 @@ function finishConfirm(c,ef,s,e,b,x,plc,fb,ph,sl,go){
     var p=Promise.resolve();[[sl,'students'],[fb,'feedback'],[ph,'photo']].forEach(function(z){if(z[0])p=p.then(function(){return storeFile(z[0],c.id,z[1]).then(function(r){up.push(r);});});});
     return p.then(function(){var now=new Date().toISOString(),ch=[];
       if(s!==ef.start)ch.push({f:'actualStart',from:ef.start,to:s});if(e!==ef.end)ch.push({f:'actualEnd',from:ef.end,to:e});if(b!==ef.batch)ch.push({f:'actualBatch',from:ef.batch,to:b});
-      return courseRef(c.id).update({stage:'actual',actualStart:s,actualEnd:e,actualBatch:b,male:x.male,female:x.female,placement:plc,confirmedBy:S.me.id,confirmedAt:now,completedVia:'batches',unlocked:false,editRequest:null,updatedAt:now,updatedBy:S.me.id,
+      return courseRef(c.id).update({stage:'actual',actualStart:s,actualEnd:e,actualBatch:b,male:x.male,female:x.female,placement:plc,noRegno:!!($('mf-noreg')&&$('mf-noreg').checked),confirmedBy:S.me.id,confirmedAt:now,completedVia:'batches',unlocked:false,editRequest:null,updatedAt:now,updatedBy:S.me.id,
         files:(c.files||[]).filter(function(x){return !(sl&&x.kind==='students');}).concat(up),log:(c.log||[]).concat([logEntry('completed','Batch completed '+nice(e)+' with '+b+' learners (started '+num(ef.batch)+') · final learner list '+(sl?'uploaded':'confirmed')+(plc?' · placement eligible':''),up)]),history:hist(c,{action:'completed',changes:ch})});})
       .then(function(){var slf=sl;closeDlg();if(plc)seedPlacements(c.id,slf);toast('Batch completed. It is now in Throughput'+(plc?' and Placements.':'.'));})
       .catch(function(err){go.disabled=false;go.textContent='Confirm · move to Throughput';if(err&&err.code==='too-big')return showErr('mf',err.name+' is larger than 5 MB. Choose a smaller file.');throw err;});});
@@ -1635,7 +1657,7 @@ function submitDrop(form){
   var c=byId(form.dataset.id);if(!c)return closeDlg();var r=$('df-reason').value.trim();
   guard(function(){return courseRef(c.id).update({stage:'dropped',dropReason:r,updatedAt:new Date().toISOString(),updatedBy:S.me.id,history:hist(c,{action:'dropped',note:r})}).then(function(){closeDlg();toast('Marked as dropped. It stays in the Dropped list.');});});
 }
-function saveCfg(next){var c=cfg();var out={schools:c.schools,labs:c.labs,holidays:c.holidays,headNames:c.headNames};for(var k in next)out[k]=next[k];return S.db.doc('config/main').set(out);}
+function saveCfg(next){var c=cfg();var out={schools:c.schools,labs:c.labs,holidays:c.holidays,headNames:c.headNames,courseNames:c.courseNames};for(var k in next)out[k]=next[k];return S.db.doc('config/main').set(out);}
 function arm(key){if(S.armed===key){S.armed=null;return true;}S.armed=key;clearTimeout(arm.t);arm.t=setTimeout(function(){S.armed=null;render();},4000);render();return false;}
 
 /* ---------- events ---------- */
@@ -1647,6 +1669,7 @@ document.addEventListener('click',function(ev){
   if($('daypop')&&!ev.target.closest('#daypop')&&!ev.target.closest('[data-act=yday]'))closeDayPop();
   if(!inMs&&S.openMs){S.openMs=null;render();}
   if(!ev.target.closest('.atpop,.atbtn'))atClose();
+  if(!ev.target.closest('.combo'))comboHide();
   if(!b)return;var a=b.dataset.act,id=b.dataset.id,c=id?byId(id):null,mid=b.dataset.ms;
   if(a==='ms-toggle'){S.openMs=S.openMs===mid?null:mid;return render();}
   if(a==='ms-all'){var cur=getMs(mid),op=MSOPTS[mid]||[],isAll=!cur||op.every(function(o){return cur[o.k];});setMs(mid,isAll?{}:null);clearDays(mid);return render();}
@@ -1681,6 +1704,9 @@ document.addEventListener('click',function(ev){
   if(a==='pl-addrow'&&PL){PL.rows.push({});plRedraw([PL.rows.length-1,'name']);return;}
   if(a==='pl-delrow'&&PL){PL.rows.splice(Number(b.dataset.r),1);if(!PL.rows.length)PL.rows.push({});plRedraw();return;}
   if(a==='pl-save')return plSave();
+  if(a==='sort'){var sc2=b.dataset.scope,k2=b.dataset.k,cur2=S.sort[sc2],first=['ndays','nbatch','ntpd','placed','ppct','confirmed'].indexOf(k2)>=0?'desc':'asc',second=first==='asc'?'desc':'asc';S.sort[sc2]=!cur2||cur2.k!==k2?{k:k2,dir:first}:cur2.dir===first?{k:k2,dir:second}:null;return render();}
+  if(a==='combo-pick'){var ti=$('cf-title');ti.value=b.dataset.v;ti.dataset.custom='';comboHide();ti.focus();return;}
+  if(a==='combo-new'){var ti2=$('cf-title');ti2.value=ti2.value.trim();ti2.dataset.custom='1';comboHide();ti2.focus();return;}
   if(a==='go-setup'){location.hash='#setup';return;}
   if(a==='feedback')return fbForm();
   if(a==='fb-done'&&S.me.isAdmin){var fi=(S.feedback||[]).filter(function(x){return x.id===id;})[0];if(fi)return guard(function(){return S.db.collection('feedback').doc(id).update({status:fi.status==='done'?'new':'done'});});return;}
@@ -1753,6 +1779,7 @@ document.addEventListener('change',function(ev){var el=ev.target,d=el.dataset;
   if(el.closest&&el.closest('#sf'))calcPreview('sf');
   if(el.closest&&el.closest('#cbf'))calcPreview('cbf');});
 document.addEventListener('input',function(ev){var el=ev.target;
+  if(el.id==='cf-title'){el.dataset.custom='';comboShow();return;}
   if(el.dataset.pf==='q'){S.pf.q=el.value;return render();}
   if(el.dataset.af==='q'){S.af.q=el.value;return render();}
   if(el.dataset.bf==='q'){S.bf.q=el.value;return render();}
@@ -1781,11 +1808,12 @@ function tipShow(t,x,y){if(!tipEl){tipEl=document.createElement('div');tipEl.cla
   tipEl.style.left=Math.max(8,Math.min(x+14,window.innerWidth-w-8))+'px';tipEl.style.top=(y+18+hh>window.innerHeight?Math.max(8,y-hh-10):y+18)+'px';}
 document.addEventListener('mouseover',function(ev){if(tipPin)return;var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t)tipShow(t,ev.clientX,ev.clientY);else tipHide();});
 document.addEventListener('mousemove',function(ev){if(tipPin||!tipEl||tipEl.hidden)return;var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t)tipShow(t,ev.clientX,ev.clientY);});
-document.addEventListener('focusin',function(ev){var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t){var r=t.getBoundingClientRect();tipShow(t,r.left,r.bottom-10);}});
+document.addEventListener('focusin',function(ev){if(ev.target&&ev.target.id==='cf-title')comboShow();var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t){var r=t.getBoundingClientRect();tipShow(t,r.left,r.bottom-10);}});
 document.addEventListener('focusout',function(){if(!tipPin&&tipEl)tipEl.hidden=true;});
 document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t&&!ev.target.closest('[data-act]')){if(tipPin===t){tipHide();return;}tipPin=null;tipShow(t,ev.clientX,ev.clientY);tipPin=t;}else if(tipPin)tipHide();});
 document.addEventListener('paste',function(ev){var el=ev.target.closest&&ev.target.closest('[data-pr]');if(el&&PL&&!PL.ro)plPaste(ev,el);});
-document.addEventListener('keydown',function(ev){var pe=ev.target.closest&&ev.target.closest('[data-pr]');if(pe&&PL&&ev.key==='Enter'){ev.preventDefault();var nr=Number(pe.dataset.pr)+(ev.shiftKey?-1:1);if(nr<0)return;if(nr>=PL.rows.length&&!PL.ro){PL.rows.push({});plRedraw([nr,pe.dataset.pc]);return;}var nx=document.querySelector('#pl-wrap [data-pr="'+nr+'"][data-pc="'+pe.dataset.pc+'"]');if(nx)nx.focus();return;}if(ev.key==='Escape'&&document.querySelector('.atpop')){var ab=document.querySelector('.atbtn[aria-expanded=true]');atClose();if(ab)ab.focus();return;}if(ev.key==='Escape'&&S.pmenu){S.pmenu=false;renderChrome();var av=document.querySelector('.avatar');if(av)av.focus();return;}if(ev.key==='Escape'&&$('daypop')){closeDayPop();return;}if(ev.key==='Escape'&&$('logdrawer')&&!$('dlg').open&&!$('dlg2').open){closeLog();return;}if(ev.key==='Escape'&&$('actdrawer')&&!$('dlg').open){closeAct();return;}if(ev.key==='Escape'&&S.openMs){var id=S.openMs;S.openMs=null;render();var bb=$('msb-'+id);if(bb)bb.focus();}});
+document.addEventListener('keydown',function(ev){if(ev.target&&ev.target.id==='cf-title'){var pop=$('cf-combo');if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();comboMove(ev.key==='ArrowDown'?1:-1);return;}if(ev.key==='Enter'&&pop&&!pop.hidden){var ac=pop.querySelector('button.active');if(ac){ev.preventDefault();ac.click();return;}}if(ev.key==='Escape'&&pop&&!pop.hidden){ev.preventDefault();ev.stopPropagation();comboHide();return;}if(ev.key==='Tab')comboHide();}
+  var pe=ev.target.closest&&ev.target.closest('[data-pr]');if(pe&&PL&&ev.key==='Enter'){ev.preventDefault();var nr=Number(pe.dataset.pr)+(ev.shiftKey?-1:1);if(nr<0)return;if(nr>=PL.rows.length&&!PL.ro){PL.rows.push({});plRedraw([nr,pe.dataset.pc]);return;}var nx=document.querySelector('#pl-wrap [data-pr="'+nr+'"][data-pc="'+pe.dataset.pc+'"]');if(nx)nx.focus();return;}if(ev.key==='Escape'&&document.querySelector('.atpop')){var ab=document.querySelector('.atbtn[aria-expanded=true]');atClose();if(ab)ab.focus();return;}if(ev.key==='Escape'&&S.pmenu){S.pmenu=false;renderChrome();var av=document.querySelector('.avatar');if(av)av.focus();return;}if(ev.key==='Escape'&&$('daypop')){closeDayPop();return;}if(ev.key==='Escape'&&$('logdrawer')&&!$('dlg').open&&!$('dlg2').open){closeLog();return;}if(ev.key==='Escape'&&$('actdrawer')&&!$('dlg').open){closeAct();return;}if(ev.key==='Escape'&&S.openMs){var id=S.openMs;S.openMs=null;render();var bb=$('msb-'+id);if(bb)bb.focus();}});
 function route(){var h=(location.hash||'').replace('#','');S.tab=h==='setup'||TABS.some(function(t){return t[0]===h;})?h:'dashboard';render();}
 window.addEventListener('hashchange',route);
 
@@ -1867,23 +1895,22 @@ function brText(br){var t=PBR.filter(function(b){return br[b];}).map(function(b)
 function brPass(c,sel){if(!sel)return true;var o=plStats(c);return PBR.some(function(b){return sel[b]&&o.br[b]>0;})||(!!sel.none&&o.placed===0);}
 function viewPlacements(){
   var f=S.plf,q=f.q.trim().toLowerCase(),fy1=oneFY(f);
-  var all=S.courses.filter(function(c){return c.stage==='actual'&&c.placement===true;});NUMSRC=all;
+  var all=S.courses.filter(function(c){return (c.stage==='actual'||c.stage==='running')&&c.placement===true;});NUMSRC=all;
   var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS,['pbatch']))&&matchQ(c,q)&&datePass(c,f)&&brPass(c,f.pbr);}).sort(function(a,b){return (b.actualEnd||'')<(a.actualEnd||'')?-1:1;});
-  VIEW={list:list,kind:'placements'};
+  list=applySort('plf',list);VIEW={list:list,kind:'placements'};
   var h='<section class="panel"><div class="panel-b filters">'+ms('plf','fys','Financial year')+ms('plf','campus','Campus')+ms('plf','gati','Source')+ms('plf','school','School')+ms('plf','ptype','Programme type')+ms('plf','pbatch','Batch')+ms('plf','pbr','Package bracket')+ms('plf','mode','Mode')+
     '<label class="fld"><span>Search</span><input type="search" id="plf-q" data-plf="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+
     resetBtn('plf')+hfHint()+'<span class="spacer"></span>'+exportBtn()+'</div></section>';
-  if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No placement batches yet</h2><p>When operations click Batch completed and tick Placement eligible, the batch appears here. A completed course can also be marked placement eligible from Edit on the Throughput tab.</p></div></div>';
+  if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No placement batches yet</h2><p>When operations start or complete a batch and answer Yes to Placement eligible, the batch appears here. A completed course can also be marked placement eligible from Edit on the Throughput tab.</p></div></div>';
   var T={b:list.length,tot:0,placed:0,proc:0,notp:0,opt:0,hs:0,br:{},cos:{}};PBR.forEach(function(b){T.br[b]=0;});
   list.forEach(function(c){var o=plStats(c);T.tot+=o.tot;T.placed+=o.placed;T.proc+=o.proc;T.notp+=o.notp;T.opt+=o.opt;T.hs+=o.hs;PBR.forEach(function(b){T.br[b]+=o.br[b];});for(var k in o.cos)T.cos[k]=1;});
-  h+='<section class="panel totals"><h3>Totals for the list below</h3><div class="tot-items">'+[['Batches',num(T.b)],['Learners',num(T.tot)],['Placed',num(T.placed)],['Placement rate',pct(T.placed,T.tot)],['In process',num(T.proc)],['Not placed',num(T.notp)],['Opted out / higher studies',num(T.opt+T.hs)],['Companies',num(Object.keys(T.cos).length)]].map(function(i){return '<div><span class="lab">'+esc(i[0])+'</span><b>'+i[1]+'</b></div>';}).join('')+'</div><p class="sub">Package brackets of those placed: '+esc(brText(T.br))+'</p></section>';
-  h+='<section class="panel"><div class="scroll">'+tblOpen('plf',[300,112,124,116,104,84,80,90,200,180,320])+'<thead><tr>'+hf('plf','course',[['ptype','Programme type']],'Course')+hf('plf','gati',[['gati','Source']],'Source')+hf('plf','school',[['school','School']],'School')+hf('plf','campus',[['campus','Campus']],'Campus')+
-    hf('plf','end',[['emonths','End month']],'Completed','',fy1)+hf('plf','nbatch',[['nbatch','Learners']],'Learners','n')+'<th class="n">Placed</th><th class="n">Placement %</th><th>Package brackets</th><th>Companies</th><th></th></tr></thead><tbody>'+
+  h+='<section class="panel"><div class="scroll">'+tblOpen('plf',[300,118,112,124,116,104,84,80,90,200,180,320])+'<thead>'+totRow([totCount(T.b,'batch'),'','','','','',num(T.tot),num(T.placed)+(T.proc?'<div class="sub">'+num(T.proc)+' in process</div>':''),pct(T.placed,T.tot),'<span class="sub">'+esc(brText(T.br))+'</span>',num(Object.keys(T.cos).length)+' <span class="sub">companies</span>',''])+'<tr class="hrow">'+sth('plf','course','Course')+hf('plf','prog',[['ptype','Programme type']],'Programme')+hf('plf','gati',[['gati','Source']],'Source')+hf('plf','school',[['school','School']],'School')+hf('plf','campus',[['campus','Campus']],'Campus')+
+    hf('plf','end',[['emonths','End month']],'End','',fy1)+hf('plf','nbatch',[['nbatch','Learners']],'Learners','n')+sth('plf','placed','Placed','n')+sth('plf','ppct','Placement %','n')+'<th>Package brackets</th><th>Companies</th><th></th></tr></thead><tbody>'+
     (list.length?list.map(function(c){var o=plStats(c),can=progFor(c),acts='<button class="sm'+(can&&!o.rows?' primary':'')+'" data-act="pl-open" data-id="'+esc(c.id)+'">'+(can?'Placement details':'View placements')+'</button><button class="sm" data-act="bdet" data-id="'+esc(c.id)+'">Batch details</button>'+logBtn(c);
       var cos=Object.keys(o.cos).sort(function(a,b){return o.cos[b]-o.cos[a];});
-      return '<tr><td class="c-main">'+courseCell(c)+(can&&!o.rows?'<div class="var">Placement details not added</div>':'')+'</td><td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub">'+esc(modeName(c.mode))+'</div></td>'+
-        '<td>'+nice(c.actualEnd)+'</td><td class="n">'+num(o.tot)+'</td><td class="n">'+num(o.placed)+(o.proc?'<div class="sub">'+o.proc+' in process</div>':'')+'</td><td class="n">'+pct(o.placed,o.tot)+'</td><td>'+esc(brText(o.br))+'</td><td>'+(cos.length?esc(cos.slice(0,3).join(', '))+(cos.length>3?' <span class="sub">+'+(cos.length-3)+' more</span>':''):'<span class="muted">—</span>')+'</td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
-      :'<tr><td colspan="11" class="muted">No placement batches match these filters. Use Reset filters above to clear them.</td></tr>')+'</tbody></table></div></section>';
+      return '<tr><td class="c-main">'+courseCell(c)+(can&&!o.rows?'<div class="var">Placement details not added</div>':'')+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub">'+esc(modeName(c.mode))+'</div></td>'+
+        '<td>'+nice(eff(c).end)+(c.stage==='running'?'<div class="sub">Running</div>':'')+'</td><td class="n">'+num(o.tot)+'</td><td class="n">'+num(o.placed)+(o.proc?'<div class="sub">'+o.proc+' in process</div>':'')+'</td><td class="n">'+pct(o.placed,o.tot)+'</td><td>'+esc(brText(o.br))+'</td><td>'+(cos.length?esc(cos.slice(0,3).join(', '))+(cos.length>3?' <span class="sub">+'+(cos.length-3)+' more</span>':''):'<span class="muted">—</span>')+'</td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
+      :'<tr><td colspan="12" class="muted">No placement batches match these filters. Use Reset filters above to clear them.</td></tr>')+'</tbody></table></div></section>';
   return h;}
 /* ----- the placement sheet (a spreadsheet in a pop-up) ----- */
 var PL=null;
@@ -1897,9 +1924,9 @@ function plHTML(){var c=byId(PL.id);
     '<div class="plgrid-wrap" id="pl-wrap">'+plGrid()+'</div><div class="pl-sum" id="pl-sum">'+plSum()+'</div><p class="err" id="pl-err" hidden></p>'+
     '<div class="dlg-actions">'+(PL.ro?'<button type="button" class="primary" data-act="dlg-close">Close</button>':'<button type="button" class="sm" data-act="pl-addrow">+ Add row</button><span class="spacer"></span><button type="button" data-act="dlg-close">Cancel</button><button type="button" class="primary" data-act="pl-save">Save</button>')+'</div></div>';}
 function plCell(r,i,col){var v=r[col[0]]==null?'':r[col[0]],dis=PL.ro?' disabled':'',a=' data-pr="'+i+'" data-pc="'+col[0]+'" aria-label="'+esc(col[1])+' row '+(i+1)+'"';
-  if(col[3]==='s')return '<select'+a+dis+'><option value=""></option>'+col[4].map(function(o){return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>';
+  if(col[3]==='s')return '<input type="text" list="dl-'+col[0]+'"'+a+dis+' value="'+esc(v)+'">';
   return '<input type="'+(col[3]==='n'?'number':col[3]==='d'?'date':'text')+'"'+(col[3]==='n'?' step="0.1" min="0"':'')+a+dis+' value="'+esc(v)+'">';}
-function plGrid(){return '<table class="plgrid"><thead><tr><th class="rn">#</th>'+plCols().map(function(col,j){return '<th data-sc="'+j+'" style="width:'+col[2]+'px;min-width:'+col[2]+'px"'+(j===0?' class="nm"':'')+'>'+esc(col[1])+'</th>';}).join('')+(PL.ro?'':'<th></th>')+'</tr></thead><tbody>'+
+function plGrid(){return plCols().filter(function(col){return col[3]==='s';}).map(function(col){return '<datalist id="dl-'+col[0]+'">'+col[4].map(function(o){return '<option value="'+esc(o)+'">';}).join('')+'</datalist>';}).join('')+'<table class="plgrid"><thead><tr><th class="rn">#</th>'+plCols().map(function(col,j){return '<th data-sc="'+j+'" style="width:'+col[2]+'px;min-width:'+col[2]+'px"'+(j===0?' class="nm"':'')+'>'+esc(col[1])+'</th>';}).join('')+(PL.ro?'':'<th></th>')+'</tr></thead><tbody>'+
   PL.rows.map(function(r,i){return '<tr><td class="rn">'+(i+1)+'</td>'+plCols().map(function(col,j){return '<td'+(j===0?' class="nm"':'')+'>'+plCell(r,i,col)+'</td>';}).join('')+(PL.ro?'':'<td class="rx"><button type="button" class="sm" data-act="pl-delrow" data-r="'+i+'" aria-label="Remove row '+(i+1)+'" title="Remove row">×</button></td>')+'</tr>';}).join('')+'</tbody></table>';}
 function plSum(){if(PL.kind==='students'){var k=PL.rows.filter(plFilled).length;return k+' learner'+(k===1?'':'s')+' in the list';}
 var o={placed:0,proc:0,other:0},n=0;PL.rows.forEach(function(r){if(!plFilled(r))return;n++;if(r.status==='Placed')o.placed++;else if(r.status==='In process')o.proc++;else if(r.status)o.other++;});
@@ -1909,7 +1936,7 @@ function plRedraw(focus){var w=$('pl-wrap');if(!w)return;var sl=w.scrollLeft,st=
 /* Turn a pasted or uploaded value into what the column expects. */
 function plNorm(col,v){if(v==null)return '';if(col[3]==='d'){if(typeof v==='number'&&v>20000)return fd(new Date(Date.UTC(1899,11,30)+v*86400000));v=String(v).trim();var m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);if(m){var y=m[3].length===2?'20'+m[3]:m[3];return y+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);}return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';}
   v=String(v).trim();if(col[3]==='n'){var n=parseFloat(v.replace(/[^\d.]/g,''));return isNaN(n)?'':n;}
-  if(col[3]==='s'){var lv=v.toLowerCase().replace(/\s+/g,' ');if(!lv)return '';var hit=col[4].filter(function(o){var lo=o.toLowerCase();return lo===lv||lo.indexOf(lv)===0||(col[0]==='bracket'&&lo.replace(/[^\d+]/g,'')===lv.replace(/[^\d+]/g,''));})[0];return hit||'';}
+  if(col[3]==='s'){var lv=v.toLowerCase().replace(/\s+/g,' ');if(!lv)return '';var hit=col[4].filter(function(o){var lo=o.toLowerCase();return lo===lv||lo.indexOf(lv)===0||(col[0]==='bracket'&&lo.replace(/[^\d+]/g,'')===lv.replace(/[^\d+]/g,''));})[0];return hit||v;}
   if(col[0]==='gender'){if(/^m/i.test(v))return 'Male';if(/^f/i.test(v))return 'Female';}
   return v;}
 function plSetVal(r,key,v){var col=plCols().filter(function(x){return x[0]===key;})[0];PL.rows[r]=PL.rows[r]||{};PL.rows[r][key]=plNorm(col,v);if(key==='pkg'){var b=brOf(PL.rows[r].pkg);if(b)PL.rows[r].bracket=b;}}
@@ -1950,7 +1977,7 @@ function plUpload(file){if(!file||typeof XLSX==='undefined')return;file.arrayBuf
     if(map[0]<0)return toast('The sheet needs a "'+plCols()[0][1]+'" column. Use the template.');
     PL.rows=[];rows.slice(1).forEach(function(r){var o={};plCols().forEach(function(col,j){if(map[j]>=0)o[col[0]]=plNorm(col,r[map[j]]);});if(!o.bracket&&o.pkg)o.bracket=brOf(o.pkg);if(plFilled(o))PL.rows.push(o);});
     if(!PL.rows.length)PL.rows.push({});plRedraw();toast('Loaded '+PL.rows.filter(plFilled).length+' rows. Check them and press Save.');}).catch(function(){toast('The file could not be read.');});}
-function plSave(){var c=byId(PL.id);if(!c||PL.ro)return;if(PL.kind==='students')return slDone();var rows=PL.rows.filter(plFilled).map(function(r){var o={};plCols().forEach(function(col){if(r[col[0]]!=null&&r[col[0]]!=='')o[col[0]]=r[col[0]];});if(!o.bracket&&o.pkg)o.bracket=brOf(o.pkg);return o;});
+function plSave(){var c=byId(PL.id);if(!c||PL.ro)return;if(PL.kind==='students')return slDone();var rows=PL.rows.filter(plFilled).map(function(r){var o={};plCols().forEach(function(col){if(r[col[0]]!=null&&r[col[0]]!=='')o[col[0]]=col[3]==='s'?plNorm(col,r[col[0]]):r[col[0]];});if(!o.bracket&&o.pkg)o.bracket=brOf(o.pkg);return o;});
   var noname=rows.filter(function(r){return !r.name;}).length;if(noname){var e=$('pl-err');e.textContent=noname+' row'+(noname>1?'s have':' has')+' no learner name. Add the name or remove the row.';e.hidden=false;return;}
   guard(function(){var now=new Date().toISOString();return S.db.collection('placements').doc(c.id).set({courseId:c.id,rows:rows,updatedAt:now,updatedBy:S.me.id}).then(function(){PL=null;closeDlg();toast('Placement details saved');});});}
 /* When a placement-eligible batch is completed, start its sheet from the learner list. */
@@ -1963,10 +1990,10 @@ function exportPlacements(){var head=['Course','Batch / code','Client / source',
   download({filename:'GATI-placements-'+today()+'.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])}).then(function(){toast('Saved '+(out.length-1)+' rows to Excel');});}
 
 /* ----- learner lists: upload a file, keep the one already added, or type / paste into a sheet ----- */
-var SCOLS=[['name','Full name',190,'t'],['regno','Registration no.',140,'t'],['gender','Gender',96,'s',['Male','Female','Other']],['mobile','Mobile',120,'t'],['email','Email',200,'t'],['org','Organisation / college',190,'t'],['branch','Designation / branch',160,'t'],['city','City',120,'t'],['remarks','Remarks',180,'t']];
+var SCOLS=[['name','Full name',190,'t'],['regno','Registration no.',140,'t'],['gender','Gender',96,'t'],['mobile','Mobile',120,'t'],['email','Email',200,'t'],['org','Organisation / college',190,'t'],['branch','Designation / branch',160,'t'],['city','City',120,'t'],['remarks','Remarks',180,'t']];
 function listField(p,c,final){var have=filesOf(c,'students');
-  return '<div class="wide listbox"><span class="lab">'+(final?'Final learner list · required · the number of learners must match the final throughput, and every learner needs a registration number':p==='sf'?'Learner list · optional now, needed before Batch completed':'Learner list · required')+'</span>'+
-    (have.length?'<div class="lb-old">Already added: <b>'+esc(have.map(function(x){return x.name;}).join(', '))+'</b> <span class="sub" id="'+p+'-oldn"></span></div>'+(final?'<label class="check"><input type="checkbox" id="'+p+'-listok">This list is correct and final</label>':''):'')+
+  return '<div class="wide listbox"><span class="lab">'+(final?'Final learner list · required · the number of learners must match the final throughput, and every learner needs a registration number unless the course does not use them':p==='sf'?'Learner list · optional now, needed before Batch completed':'Learner list · required')+'</span>'+
+    (have.length?'<div class="lb-old">Already added: <b>'+esc(have.map(function(x){return x.name;}).join(', '))+'</b> <span class="sub" id="'+p+'-oldn"></span></div>'+(final?'<label class="check"><input type="checkbox" id="'+p+'-listok">This list is correct and final</label>':''):'')+(final?'<label class="check"><input type="checkbox" id="'+p+'-noreg"'+(c.noRegno?' checked':'')+'>Registration numbers are not used for this course</label>':'')+
     (have.length?'<span class="sub">'+(final?'Or give the final list:':'To replace it:')+'</span>':'')+
     '<div class="lb-opts"><div class="lb-opt"><b>Upload an Excel file</b><input type="file" id="'+p+'-list" accept=".xlsx,.xls,.csv" aria-label="Upload the learner list"><button type="button" class="linkish" data-act="student-template">Download the template</button></div>'+
     '<div class="lb-opt"><b>Or type or paste it</b><span class="sub">Copy rows from Excel and paste them in.</span><button type="button" class="sm" data-act="sl-sheet" data-p="'+p+'">Type or paste the list</button></div></div>'+
@@ -2004,7 +2031,7 @@ function slDone(){var rows=PL.rows.filter(plFilled).map(function(r){var o={};SCO
   if(p==='sf'&&$('sf-batch')){$('sf-batch').value=rows.length;calcPreview('sf');}var se=$(p+'-err');if(se)se.hidden=true;}
 
 /* ----- recent changes on a page: every log entry and change across its courses, newest first ----- */
-var PAGES={pipeline:['Pipeline',function(c){return c.stage==='pipeline'||c.stage==='dropped';}],batches:['Batches',function(c){return c.stage==='standby'||c.stage==='running';}],actuals:['Throughput',function(c){return c.stage==='actual';}],placements:['Placements',function(c){return c.stage==='actual'&&c.placement===true;}]};
+var PAGES={pipeline:['Pipeline',function(c){return c.stage==='pipeline'||c.stage==='dropped';}],batches:['Batches',function(c){return c.stage==='standby'||c.stage==='running';}],actuals:['Throughput',function(c){return c.stage==='actual';}],placements:['Placements',function(c){return (c.stage==='actual'||c.stage==='running')&&c.placement===true;}]};
 var ACT_FROM='2026-11-20T18:14:16.000Z';
 var HIDEH=['acknowledged','batch-confirmed','started','completed','leader-approved','leader-back','golive','imported'];
 function pageItems(pg){var P=PAGES[pg];if(!P)return [];var out=[];
@@ -2118,11 +2145,43 @@ function bdDownload(id){var c=byId(id);if(!c)return;if(typeof XLSX==='undefined'
 function bdFiles(c){var fs=c.files||[];if(!fs.length)return '<div class="bd-files"><span class="lab">Files</span><span class="muted">No files yet.</span></div>';
   var order=['feedback','photo','students','course',''];return '<div class="bd-files"><span class="lab">Files · click to download</span><div class="lg-files">'+fs.slice().sort(function(a,b){return order.indexOf(a.kind||'')-order.indexOf(b.kind||'');}).map(fileChip).join('')+'</div></div>';}
 
+/* ----- tables: click a heading to sort (ascending, descending, back to normal) ----- */
+var STATORD={awaiting:0,changes:1,review:2,approved:3,leadership:4};
+var SORTV={course:function(c){return String(c.title||'').toLowerCase();},prog:function(c){return String(c.programType||'').toLowerCase();},gati:function(c){return gatiName(c.gati).toLowerCase();},
+  school:function(c){return String(c.school||'').toLowerCase();},campus:function(c){return String(c.campus||'');},start:function(c){return eff(c).start||'';},end:function(c){return eff(c).end||'';},
+  ndays:function(c){return plan(c).days;},nbatch:function(c){return eff(c).batch;},ntpd:function(c){return tpdOf(c);},conf:function(c){return ({green:0,yellow:1,red:2})[c.confidence||'yellow'];},
+  status:function(c){return STATORD[pipeStatus(c)]||0;},prog2:function(c){return c.stage==='running'?runStatus(c):sbStatus(c);},confirmed:function(c){return c.confirmedAt||'';},
+  placed:function(c){return plStats(c).placed;},ppct:function(c){var o=plStats(c);return o.tot?o.placed/o.tot:0;},labs:function(c){return labsText(c.labs,c.classPct);}};
+S.sort={};
+function applySort(scope,list){var s=S.sort[scope];if(!s||!SORTV[s.k])return list;var g=SORTV[s.k],d=s.dir==='desc'?-1:1;
+  return list.map(function(c,i){return {c:c,v:g(c),i:i};}).sort(function(a,b){if(a.v<b.v)return -d;if(a.v>b.v)return d;return a.i-b.i;}).map(function(x){return x.c;});}
+function sortBtn(scope,k,label){var s=S.sort[scope],on=s&&s.k===k;return '<button type="button" class="thsort'+(on?' on':'')+'" data-act="sort" data-scope="'+scope+'" data-k="'+k+'" title="Sort by '+esc(String(label).replace(/<[^>]+>/g,''))+'">'+label+'<i aria-hidden="true">'+(on?(s.dir==='desc'?'▼':'▲'):'')+'</i></button>';}
+function sth(scope,k,label,cls){return '<th'+(cls?' class="'+cls+'"':'')+'><span class="th-f">'+sortBtn(scope,k,label)+'</span></th>';}
+/* The FS / AS / PS column */
+function progCell(c){var g=c.ptCat||ptGroup(c.programType||''),rest='';if(!g)return '<td>'+(c.programType?esc(c.programType):'<span class="muted">—</span>')+'</td>';
+  var pt=c.programType||'';rest=pt.indexOf(g+' · ')===0?pt.slice(g.length+3):'';return '<td><span class="pcat">'+esc(g)+'</span>'+(rest?' '+esc(rest):'')+'</td>';}
+/* A row of totals above the column headings. cells: one entry per column ('' for none). */
+function totRow(cells){return '<tr class="totrow">'+cells.map(function(x,i){return '<td'+(i===0?'':' class="n"')+'>'+x+'</td>';}).join('')+'</tr>';}
+function sums(list){var o={n:0,days:0,batch:0,tpd:0,male:0,female:0};list.forEach(function(c){if(!valid(c))return;var e=eff(c),p=plan(c);o.n++;o.days+=p.days;if(elig(c)||c.stage!=='actual')o.batch+=e.batch;if(elig(c)){o.male+=Number(c.male)||0;o.female+=Number(c.female)||0;}if(counted(c))o.tpd+=p.days*e.batch;});return o;}
+function totCount(n,what){return '<span class="totc">'+num(n)+' '+what+(n===1?'':'s')+'</span>';}
+function totTpd(v){return '<span'+tip('Total throughput days. Online courses are '+(S.online?'counted':'not counted')+'.')+'>'+num(v)+'</span>';}
+
+/* ----- course name: choose from the list, or deliberately add a new name ----- */
+function courseNames(){var l=cfg().courseNames;if(l.length)return l.slice().sort(function(a,b){return a.localeCompare(b);});var seen={},out=[];S.courses.forEach(function(c){var t=String(c.title||'').trim();if(t&&!seen[t.toLowerCase()]){seen[t.toLowerCase()]=1;out.push(t);}});return out.sort(function(a,b){return a.localeCompare(b);});}
+function canonName(t){t=String(t||'').trim().toLowerCase();return courseNames().filter(function(n){return n.toLowerCase()===t;})[0]||null;}
+function comboShow(){var inp=$('cf-title'),pop=$('cf-combo');if(!inp||!pop||inp.disabled)return;var q=inp.value.trim().toLowerCase(),all=courseNames();
+  var hits=q?all.filter(function(n){return n.toLowerCase().indexOf(q)>=0;}).sort(function(a,b){return (a.toLowerCase().indexOf(q)===0?0:1)-(b.toLowerCase().indexOf(q)===0?0:1)||a.localeCompare(b);}):all;
+  var exact=q&&all.some(function(n){return n.toLowerCase()===q;});
+  pop.innerHTML='<div class="combo-h">'+(hits.length?'Choose from the list':'No course with that name yet')+'</div>'+hits.slice(0,40).map(function(n){return '<button type="button" data-act="combo-pick" data-v="'+esc(n)+'">'+esc(n)+'</button>';}).join('')+
+    (q&&!exact?'<button type="button" class="combo-new" data-act="combo-new">+ Use “'+esc(inp.value.trim())+'” as a new course name</button>':'');pop.hidden=false;}
+function comboHide(){var pop=$('cf-combo');if(pop)pop.hidden=true;}
+function comboMove(d){var pop=$('cf-combo');if(!pop||pop.hidden)return comboShow();var bs=[].slice.call(pop.querySelectorAll('button')),i=bs.indexOf(pop.querySelector('button.active'));if(i>=0)bs[i].classList.remove('active');i=Math.max(0,Math.min(bs.length-1,i+d));if(bs[i]){bs[i].classList.add('active');bs[i].scrollIntoView({block:'nearest'});}}
+
 /* ----- table columns: fixed widths, drag the header edge to resize, double-click it to fit ----- */
 function colW(){if(!S.colw){try{S.colw=JSON.parse(localStorage.getItem('colw')||'{}')||{};}catch(e){S.colw={};}}return S.colw;}
 function tblOpen(k,defs){var o=colW()[k]||[],ws=defs.map(function(d,i){return o[i]||d;}),sum=ws.reduce(function(a,b){return a+b;},0);
   return '<table class="fixed" data-tk="'+k+'" style="width:max(100%,'+sum+'px)"><colgroup>'+ws.map(function(w){return '<col style="width:'+w+'px">';}).join('')+'</colgroup>';}
-function addResizers(){[].forEach.call(document.querySelectorAll('#main table.fixed thead tr:first-child'),function(tr){var ths=tr.children;for(var i=0;i<ths.length-1;i++){if(!ths[i].querySelector('.colrs')){var s=document.createElement('span');s.className='colrs';s.dataset.ci=i;s.title='Drag to resize · double-click to fit';ths[i].appendChild(s);}}});}
+function addResizers(){[].forEach.call(document.querySelectorAll('#main table.fixed thead tr.hrow'),function(tr){var ths=tr.children;for(var i=0;i<ths.length-1;i++){if(!ths[i].querySelector('.colrs')){var s=document.createElement('span');s.className='colrs';s.dataset.ci=i;s.title='Drag to resize · double-click to fit';ths[i].appendChild(s);}}});}
 function colSave(t){var k=t.dataset.tk,cols=t.querySelectorAll('col');colW()[k]=[].map.call(cols,function(c){return parseInt(c.style.width,10)||0;});var sum=colW()[k].reduce(function(a,b){return a+b;},0);t.style.width='max(100%,'+sum+'px)';try{localStorage.setItem('colw',JSON.stringify(S.colw));}catch(e){}}
 var colDrag=null;
 document.addEventListener('mousedown',function(ev){var h=ev.target.closest&&ev.target.closest('.colrs');if(!h)return;ev.preventDefault();ev.stopPropagation();var t=h.closest('table'),col=t.querySelectorAll('col')[Number(h.dataset.ci)];

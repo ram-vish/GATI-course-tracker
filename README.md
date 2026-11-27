@@ -23,6 +23,8 @@ Tracks the courses brought in by the four GATI sources (Government, Academics, T
 
 Learner lists carry a registration number for each learner; it is required when a batch is completed. A GATI head can confirm a batch without the list by ticking "Not available right now"; the batch is then flagged until the list is added. Setup and **Give feedback** (with screenshots) are in the profile menu at the top right; only the admin sees the feedback, in Setup.
 
+Course names are chosen from a list kept in Setup (Course names), so the same course is always named the same way; a new name can be added deliberately. Every table shows its totals above the column headings and sorts by clicking a heading.
+
 ### Who can do what
 
 - **Admin** (ram.viswanath@tataiis.org): everything, and the only one who can add people, change their access, add completed courses directly and delete records.
