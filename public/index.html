@@ -462,11 +462,13 @@ table.fixed tr.totrow td{overflow:visible}
 .ftip.rich{white-space:normal;max-width:340px;padding:10px 12px}
 .ftip.pinlist{pointer-events:auto;max-width:380px;width:max-content}
 .cl-list{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px}
-.cl-i{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:6px}
+.cl-i{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:6px 6px 4px;min-height:0;cursor:pointer;color:inherit;font:inherit}
+.cl-i:hover,.cl-i:focus-visible{background:var(--surface-2);border-radius:6px}
+.cl-foot{font-size:11px;color:var(--ink-3);margin-top:6px}
 .cl-i:first-child{border-top:0;padding-top:0}
 .cl-i b{font-size:12.5px}
 .cl-i span{font-size:11.5px;color:var(--ink-2)}
-table.mq td.clk{cursor:pointer;text-decoration:underline dotted var(--ink-3);text-underline-offset:3px}
+table.mq td.clk{cursor:pointer}
 table.mq td.clk:hover,table.mq td.clk:focus-visible{background:var(--accent-soft);color:var(--accent)}
 .ftip.rich h5{margin:0 0 8px;font-size:11px;font-family:var(--font-head);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
 .vs{display:flex;gap:10px;position:relative;padding-bottom:12px}
@@ -933,15 +935,17 @@ function cellC(src,keys,met,cls){var sel=catSel('tcats'),tot=cAccum(),lines=[];k
   if(keys.length>1){if(lines.length)lines.push('');keys.forEach(function(k){lines.push(monthLabel(k)+': '+num(v(src[k])));});}
   return '<td class="n'+(cls||'')+'"'+(lines.length?tip(lines.join('\n')):'')+'>'+num(v(tot))+'</td>';}
 /* Month rows: click the number of courses starting or ending to see which courses they are. */
+/* Quarter, half-year and year rows: just the count of courses starting or ending, no pop-up. */
+function cellSum(g,keys,met,cls){var sel=catSel('tcats'),v=0;keys.forEach(function(k){var a=DASHC[g][k];if(a)sel.forEach(function(x){v+=a[met][x];});});return '<td class="n'+cls+'">'+num(v)+'</td>';}
 function cellList(g,key,met,cls){var a=DASHC[g][key],v=a?catSel('tcats').reduce(function(t,k){return t+a[met][k];},0):0;
   return v?'<td class="n clk'+cls+'" data-clist="'+g+'|'+key+'|'+met+'" tabindex="0" role="button" aria-label="'+v+' courses '+(met==='starts'?'starting':'ending')+' in '+esc(monthLong(key))+': show them">'+num(v)+'</td>':'<td class="n'+cls+'">0</td>';}
 function clCourses(g,key,met){var sel=catSel('tcats');return dashCourses(true).filter(function(c){var e=eff(c),d=met==='starts'?e.start:e.end;return d&&d.slice(0,7)===key&&sel.indexOf(catOf(c))>=0&&(g==='T'||c.campus===(g==='A'?'Ahmedabad':'Mumbai'));}).sort(function(a,b){var x=met==='starts'?eff(a).start:eff(a).end,y=met==='starts'?eff(b).start:eff(b).end;return x<y?-1:x>y?1:String(a.title).localeCompare(String(b.title));});}
 function clShow(el,x,y){var p=el.dataset.clist.split('|'),g=p[0],key=p[1],met=p[2],list=clCourses(g,key,met),CN={done:'Throughput',run:'Running',up:'Upcoming',pipe:'Pipeline'};
   var html='<h5>'+esc(monthLong(key))+' · '+(g==='T'?'both campuses':g==='A'?'Ahmedabad':'Mumbai')+' · '+list.length+' course'+(list.length===1?'':'s')+' '+(met==='starts'?'starting':'ending')+'</h5><div class="cl-list">'+
-    list.map(function(c){var e=eff(c);return '<div class="cl-i"><b>'+esc(c.title)+'</b><span>'+esc([c.batch,c.client].filter(Boolean).join(' · '))+'</span><span>'+(g==='T'?esc(c.campus)+' · ':'')+nice(e.start)+' → '+nice(e.end)+' · '+num(e.batch)+' learners'+(catSel('tcats').length>1?' · '+CN[catOf(c)]:'')+'</span></div>';}).join('')+'</div>';
+    list.map(function(c){var e=eff(c);return '<button type="button" class="cl-i" data-act="bdet" data-id="'+esc(c.id)+'" title="Open batch details"><b>'+esc(c.title)+'</b><span>'+esc([c.batch,c.client].filter(Boolean).join(' · '))+'</span><span>'+(g==='T'?esc(c.campus)+' · ':'')+nice(e.start)+' → '+nice(e.end)+' · '+num(e.batch)+' learners'+(catSel('tcats').length>1?' · '+CN[catOf(c)]:'')+'</span></button>';}).join('')+'</div><div class="cl-foot">Click a course for its batch details</div>';
   if(!tipEl){tipEl=document.createElement('div');tipEl.className='ftip';document.body.appendChild(tipEl);}tipEl.innerHTML=html;tipEl.dataset.h='';tipEl.classList.add('rich','pinlist');tipEl.hidden=false;tipPin=el;
   var r=el.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;tipEl.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';tipEl.style.top=(r.bottom+6+h>window.innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+'px';}
-function monthRowC(label,keys,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="nowrap">'+label+'</td>'+[['A',''],['Mu',''],['T',' tcol']].map(function(g){return METS.map(function(m,i){var cl=(i===0?' gs':'')+g[1];return keys.length===1&&(m[0]==='starts'||m[0]==='ends')?cellList(g[0],keys[0],m[0],cl):cellC(DASHC[g[0]],keys,m[0],cl);}).join('');}).join('')+'</tr>';}
+function monthRowC(label,keys,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="nowrap">'+label+'</td>'+[['A',''],['Mu',''],['T',' tcol']].map(function(g){return METS.map(function(m,i){var cl=(i===0?' gs':'')+g[1];return m[0]==='starts'||m[0]==='ends'?(keys.length===1?cellList(g[0],keys[0],m[0],cl):cellSum(g[0],keys,m[0],cl)):cellC(DASHC[g[0]],keys,m[0],cl);}).join('');}).join('')+'</tr>';}
 function defaults(scope){
   if(scope==='f')return {fys:curFY(),months:null,gati:null,school:null,campus:null,mode:null,ptype:null,elig:{yes:1},mcats:{done:1},tcats:{done:1},by:S.f.by};
   if(scope==='pf')return {fys:curFY(),smonths:null,emonths:null,sdx:null,edx:null,gati:null,school:null,campus:null,mode:null,ptype:null,ndays:null,nbatch:null,ntpd:null,conf:null,status:null,q:'',view:'active'};
@@ -988,7 +992,7 @@ function viewDashboard(){
     if(fyl.length>1&&fk.length>1)rows+=monthRowC(esc(periodLabel(fy,f.months))+' total',fk,'t3');});
   h+='<section class="panel"><div class="panel-h"><h2>Month and quarter table</h2>'+ms('f','tcats','Category')+'</div>'+
     '<div class="scroll"><table class="mq"><thead><tr><th rowspan="2">Month</th>'+['Ahmedabad','Mumbai','Total · both campuses'].map(function(g){return '<th colspan="4" class="grp gs">'+g+'</th>';}).join('')+'</tr><tr>'+[0,1,2].map(function(){return '<th class="n gs">Courses starting</th><th class="n">Courses ending</th><th class="n">Throughput</th><th class="n">TP days</th>';}).join('')+'</tr></thead><tbody>'+rows+(months.length>1?monthRowC(esc(pl)+' total',months,fyl.length>1?'t4':'t3'):'')+'</tbody></table></div>'+
-    '<p class="sub tblnote">Showing '+esc(catSel('tcats').map(function(k){return MCATS.filter(function(x){return x[0]===k;})[0][1];}).join(', ')||'nothing')+'. Click the courses starting or ending in a month to see which courses they are. Point at or click other numbers to see each part separately and, on totals, the month-by-month split.</p></section>';
+    '<p class="sub tblnote">Showing '+esc(catSel('tcats').map(function(k){return MCATS.filter(function(x){return x[0]===k;})[0][1];}).join(', ')||'nothing')+'. Click the courses starting or ending in a month to see which courses they are, then a course for its batch details. Point at or click throughput numbers to see each part separately and, on totals, the month-by-month split.</p></section>';
   /* breakdown */
   var dims={school:['School',function(c){return c.school||'Not set';}],gati:['Source',function(c){return c.gati?c.gati+' · '+gatiName(c.gati):'Unassigned';}],campus:['Campus',function(c){return c.campus||'Not set';}],mode:['Mode',function(c){return modeName(c.mode);}],ptype:['Programme type',function(c){return c.programType||'Not set';}]};
   dims.gati[1]=function(c){var g=GATI.filter(function(x){return x.k===c.gati;})[0];return g?gatiLong(g):'Unassigned';};var dim=dims[f.by]||dims.school,groups={};
@@ -1754,7 +1758,7 @@ document.addEventListener('click',function(ev){
   if(a==='bd-dl')return bdDownload(id);
   if(a==='activity')return openAct(b.dataset.pg);
   if(a==='act-close')return closeAct();
-  if(a==='bdet'&&c)return bdOpen(c.id);
+  if(a==='bdet'&&c){tipHide();return bdOpen(c.id);}
   if(a==='sl-sheet')return slOpen(b.dataset.p);
   if(a==='dlg2-close')return closeDlg2();
   if(a==='pl-load')return plLoad();
