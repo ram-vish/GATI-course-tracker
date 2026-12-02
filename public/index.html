@@ -399,6 +399,8 @@ body.resizing{cursor:col-resize;user-select:none}
 .colmeasure *{white-space:nowrap!important}
 .colmeasure div,.colmeasure p{display:block}
 .actbox{display:flex;flex-wrap:wrap;column-gap:6px;row-gap:4px;align-items:center}
+.actbox > button{order:1}
+.actbox{min-width:max-content}
 .actbox button{margin:0;flex:none;white-space:nowrap}
 .actbox .actneed{order:99;flex-basis:100%;margin:0;white-space:normal}
 table.fixed td.acts{overflow:visible}
@@ -815,6 +817,7 @@ function accAdd(t,a){addInto(t.tp,a.tp);addInto(t.tpd,a.tpd);addInto(t.starts,a.
 /* ---------- rendering ---------- */
 function gchip(k){return '<span class="gchip" title="'+esc(gatiName(k))+'"><b>'+esc(k||'–')+'</b><span>'+esc(gatiName(k))+'</span></span>';}
 function tentTag(c){return c.tentative?'<div class="var">Tentative</div>':'';}
+function tpmCell(c){var e=eff(c).end;return '<td class="nowrap">'+(e?monthLabel(e.slice(0,7)):'—')+'</td>';}
 function modeShort(k){return ({Campus:'On campus',Onsite:'Onsite',Online:'Online',Hybrid:'Hybrid'})[k]||modeName(k);}
 function confPill(k){k=k||'yellow';return '<span class="pill '+k+'"><i></i>'+esc(confName(k))+'</span>';}
 function statusPill(st,c){
@@ -929,7 +932,7 @@ function defaults(scope){
   if(scope==='kf')return {gati:null,school:null,campus:null,mode:null,ptype:null,kind:null};
   if(scope==='bf')return {fys:null,smonths:null,emonths:null,sdx:null,edx:null,gati:null,school:null,campus:null,mode:null,ptype:null,ndays:null,nbatch:null,ntpd:null,q:'',view:S.bf.view};
   return {fys:curFY(),smonths:null,emonths:null,sdx:null,edx:null,gati:null,school:null,campus:null,mode:null,ptype:null,ndays:null,nbatch:null,ntpd:null,elig:{yes:1},q:'',view:'completed'};}
-function isDefault(scope){var d=defaults(scope),f=S[scope];for(var k in d){if(k!=='by'&&k!=='view'&&norm(f[k])!==norm(d[k]))return false;}return scope==='kf'||!S.online;}
+function isDefault(scope){var d=defaults(scope),f=S[scope];if(S.sort&&S.sort[scope])return false;for(var k in d){if(k!=='by'&&k!=='view'&&norm(f[k])!==norm(d[k]))return false;}return scope==='kf'||!S.online;}
 function resetBtn(scope){return '<button type="button" class="reset" data-act="reset" data-scope="'+scope+'"'+(isDefault(scope)?' disabled':'')+'><span aria-hidden="true">↺</span> Reset filters</button>';}
 function onlineCheck(){return '<div class="fld"><span>Throughput days</span><label class="check"><input type="checkbox" id="g-online" data-g="online"'+(S.online?' checked':'')+'>Count online courses</label></div>';}
 function commonFilters(scope){return ms(scope,'gati','Source')+ms(scope,'school','School')+ms(scope,'campus','Campus')+ms(scope,'mode','Mode')+ms(scope,'ptype','Programme type');}
@@ -1050,15 +1053,15 @@ function viewPipeline(){
     if(cb)h+='<div class="note warn"><span><b>'+cb+' confirmed course'+(cb>1?'s need':' needs')+' the batch confirmed.</b> Confirm the final dates and learners to send '+(cb>1?'them':'it')+' to leadership for approval.</span></div>';}
   if(!active.length&&!drops.length)return h+'<div class="panel"><div class="empty"><h2>The pipeline is empty</h2><p>GATI heads add the courses they expect to bring, with dates, batch size and how likely each one is.</p></div></div>';
   var ps=sums(list);
-  h+='<section class="panel"><div class="scroll">'+tblOpen('pf',[300,118,112,124,116,88,88,74,78,80,118,200,272],[8,9])+'<thead>'+totRow([totCount(ps.n,'course'),'','','','','','',num(ps.days),num(ps.batch),totTpd(ps.tpd),'','',''])+'<tr class="hrow">'+sth('pf','course','Course')+hf('pf','prog',[['ptype','Programme type']],'Programme')+hf('pf','gati',[['gati','Source']],'Source')+hf('pf','school',[['school','School']],'School')+hf('pf','campus',[['campus','Campus']],'Campus')+hf('pf','start',[['smonths','Start month']],'Start','',fy1)+hf('pf','end',[['emonths','End month']],'End','',fy1)+hf('pf','ndays',[['ndays','Training days']],'Days','n')+hf('pf','nbatch',[['nbatch','Batch size']],'Batch','n')+hf('pf','ntpd',[['ntpd','TP days']],'TP days','n')+(dropped?'<th>Reason</th><th>Status</th>':hf('pf','conf',[['conf','Confidence']],'Confidence')+hf('pf','status',[['status','Stage']],'Stage'))+'<th></th></tr></thead><tbody>'+
+  h+='<section class="panel"><div class="scroll">'+tblOpen('pf',[300,118,112,124,116,88,88,84,74,78,80,118,200,272],[9,10])+'<thead>'+totRow([totCount(ps.n,'course'),'','','','','','','',num(ps.days),num(ps.batch),totTpd(ps.tpd),'','',''])+'<tr class="hrow">'+sth('pf','course','Course')+hf('pf','prog',[['ptype','Programme type']],'Programme')+hf('pf','gati',[['gati','Source']],'Source')+hf('pf','school',[['school','School']],'School')+hf('pf','campus',[['campus','Campus']],'Campus')+hf('pf','start',[['smonths','Start month']],'Start','',fy1)+hf('pf','end',[['emonths','End month']],'End','',fy1)+hf('pf','tpm',[['emonths','Throughput month']],'TP month','',fy1)+hf('pf','ndays',[['ndays','Training days']],'Days','n')+hf('pf','nbatch',[['nbatch','Batch size']],'Batch','n')+hf('pf','ntpd',[['ntpd','TP days']],'TP days','n')+(dropped?'<th>Reason</th><th>Status</th>':hf('pf','conf',[['conf','Confidence']],'Confidence')+hf('pf','status',[['status','Stage']],'Stage'))+'<th></th></tr></thead><tbody>'+
     (list.length?list.map(function(c){var can=canEditCourse(c),acts='';
       if(dropped){if(can)acts+='<button class="sm" data-act="restore" data-id="'+esc(c.id)+'">Restore</button>';acts+=logBtn(c);if(S.me.isAdmin)acts+=delBtn(c);}
       else{acts+=logBtn(c);if(canConfirmBatch(c))acts+='<button class="sm primary" data-act="confirm-batch" data-id="'+esc(c.id)+'">Confirm batch</button>';if(can)acts+=icoBtn('edit',c,'Edit',ICO.edit);if(canDrop(c))acts+=icoBtn('drop',c,'Drop from the pipeline',ICO.drop,'danger');if(S.me.isAdmin)acts+=delBtn(c);}
       return '<tr><td class="c-main">'+courseCell(c)+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeShort(c.mode))+'</div></td>'+
-        '<td class="nowrap">'+nice(c.plannedStart)+tentTag(c)+'</td><td class="nowrap">'+nice(c.plannedEnd)+tentTag(c)+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(c.batchSize)+'</td><td class="n">'+tpdCell(c)+'</td><td>'+(dropped?esc(c.dropReason||'—'):confPill(c.confidence))+'</td><td>'+(dropped?'<span class="pill plain">Dropped</span>':stepsCell(c))+'</td>'+
+        '<td class="nowrap">'+nice(c.plannedStart)+tentTag(c)+'</td><td class="nowrap">'+nice(c.plannedEnd)+tentTag(c)+'</td>'+tpmCell(c)+'<td class="n">'+daysCell(c)+'</td><td class="n">'+num(c.batchSize)+'</td><td class="n">'+tpdCell(c)+'</td><td>'+(dropped?esc(c.dropReason||'—'):confPill(c.confidence))+'</td><td>'+(dropped?'<span class="pill plain">Dropped</span>':stepsCell(c))+'</td>'+
         '<td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
-      :'<tr><td colspan="13" class="muted">No '+(dropped?'dropped':'pipeline')+' courses match these filters. Use Reset filters above to clear them.</td></tr>')+
-    (canAdd()&&!dropped?'<tr class="addrow"><td colspan="13"><button class="addnew" data-act="add"><b>+</b> Add new course</button></td></tr>':'')+'</tbody></table></div></section>';
+      :'<tr><td colspan="14" class="muted">No '+(dropped?'dropped':'pipeline')+' courses match these filters. Use Reset filters above to clear them.</td></tr>')+
+    (canAdd()&&!dropped?'<tr class="addrow"><td colspan="14"><button class="addnew" data-act="add"><b>+</b> Add new course</button></td></tr>':'')+'</tbody></table></div></section>';
   return h;
 }
 var ICO={edit:'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M11.1 1.6a1.5 1.5 0 0 1 2.1 0l1.2 1.2a1.5 1.5 0 0 1 0 2.1L5.6 13.7 2 14.5l.8-3.6zM3.9 11.5l-.3 1.4 1.4-.3 7.4-7.4-1.1-1.1z"/></svg>',
@@ -1072,7 +1075,7 @@ function viewActuals(){
   var f=S.af,q=f.q.trim().toLowerCase(),fy1=oneFY(f),seg='';
   var all=S.courses.filter(function(c){return c.stage==='actual';});NUMSRC=all;
   var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS))&&matchQ(c,q)&&datePass(c,f);})
-    .sort(function(a,b){return (a.actualEnd||'')>(b.actualEnd||'')?-1:1;});
+    .sort(function(a,b){var x=(a.actualEnd||''),y=(b.actualEnd||'');if(x!==y)return x>y?-1:1;x=a.actualStart||'';y=b.actualStart||'';return x>y?-1:x<y?1:0;});
   list=applySort('af',list);VIEW={list:list,kind:'completed'};
   var h='<section class="panel"><div class="panel-b filters">'+fyFilter('af')+ms('af','campus','Campus')+ms('af','mode','Mode')+ms('af','elig','Throughput')+
     '<label class="fld"><span>Search</span><input type="search" id="af-q" data-af="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+seg+
@@ -1080,7 +1083,7 @@ function viewActuals(){
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No completed courses yet</h2><p>When operations complete a running batch, it moves here and is locked.</p></div></div>';
   var as=sums(list);
   var shown=list.slice(0,300);
-  h+='<section class="panel"><div class="scroll">'+tblOpen('af',[300,118,112,124,116,88,88,74,122,80,110,300],[8,9])+'<thead>'+totRow([totCount(as.n,'course'),'','','','','','',num(as.days),num(as.batch)+'<div class="sub">'+num(as.male)+' M · '+num(as.female)+' F</div>',totTpd(as.tpd),'',''])+'<tr class="hrow">'+sth('af','course','Course')+hf('af','prog',[['ptype','Programme type']],'Programme')+hf('af','gati',[['gati','Source']],'Source')+hf('af','school',[['school','School']],'School')+hf('af','campus',[['campus','Campus']],'Campus')+hf('af','start',[['smonths','Start month']],'Start','',fy1)+hf('af','end',[['emonths','End month']],'End','',fy1)+hf('af','ndays',[['ndays','Training days']],'Days','n')+hf('af','nbatch',[['nbatch','Throughput']],'Throughput','n')+hf('af','ntpd',[['ntpd','TP days']],'TP days','n')+sth('af','confirmed','Confirmed')+'<th></th></tr></thead><tbody>'+
+  h+='<section class="panel"><div class="scroll">'+tblOpen('af',[300,118,112,124,116,88,88,84,74,122,80,110,300],[9,10])+'<thead>'+totRow([totCount(as.n,'course'),'','','','','','','',num(as.days),num(as.batch)+'<div class="sub">'+num(as.male)+' M · '+num(as.female)+' F</div>',totTpd(as.tpd),'',''])+'<tr class="hrow">'+sth('af','course','Course')+hf('af','prog',[['ptype','Programme type']],'Programme')+hf('af','gati',[['gati','Source']],'Source')+hf('af','school',[['school','School']],'School')+hf('af','campus',[['campus','Campus']],'Campus')+hf('af','start',[['smonths','Start month']],'Start','',fy1)+hf('af','end',[['emonths','End month']],'End','',fy1)+hf('af','tpm',[['emonths','Throughput month']],'TP month','',fy1)+hf('af','ndays',[['ndays','Training days']],'Days','n')+hf('af','nbatch',[['nbatch','Throughput']],'Throughput','n')+hf('af','ntpd',[['ntpd','TP days']],'TP days','n')+sth('af','confirmed','Confirmed')+'<th></th></tr></thead><tbody>'+
     (shown.length?shown.map(function(c){var b=Number(c.actualBatch)||0;
       var sv=(c.plannedStart&&c.actualStart!==c.plannedStart)?'<div class="var">Planned '+nice(c.plannedStart)+'</div>':'';
       var ev=(c.plannedEnd&&c.actualEnd!==c.plannedEnd)?'<div class="var">Planned '+nice(c.plannedEnd)+'</div>':'';
@@ -1092,8 +1095,8 @@ function viewActuals(){
       acts+=logBtn(c);if(S.me.isAdmin)acts+=delBtn(c);
       var fm=c.completedVia==='batches'&&!(c.files||[]).some(function(x){return x.kind==='feedback';})?'<div class="var">Feedback missing</div>':'';
       return '<tr><td class="c-main">'+courseCell(c)+fm+(req?'<div class="var">Edit requested by '+esc(nameOf(c.editRequest.by))+': '+esc(c.editRequest.reason||'')+'</div>':'')+(c.unlocked?'<div class="var">Unlocked for one edit</div>':'')+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeShort(c.mode))+'</div></td>'+
-        '<td class="nowrap">'+nice(c.actualStart)+sv+'</td><td class="nowrap">'+nice(c.actualEnd)+ev+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(b)+mf+'</td><td class="n">'+tpdCell(c)+'</td><td><span class="nowrap">'+(c.confirmedAt?esc(stamp(c.confirmedAt).split(',')[0]):'—')+'</span><div class="sub">'+(c.source==='master'?'Master sheet':esc(nameOf(c.confirmedBy)))+'</div></td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>'+(S.openHist.has(c.id)?histRow(c,12):'');}).join('')
-      :'<tr><td colspan="12" class="muted">No completed courses match these filters. Use Reset filters above to clear them.</td></tr>')+(S.me.isAdmin?'<tr class="addrow"><td colspan="12"><button class="addnew" data-act="add-actual"><b>+</b> Add completed course</button></td></tr>':'')+'</tbody></table></div></section>';
+        '<td class="nowrap">'+nice(c.actualStart)+sv+'</td><td class="nowrap">'+nice(c.actualEnd)+ev+'</td>'+tpmCell(c)+'<td class="n">'+daysCell(c)+'</td><td class="n">'+num(b)+mf+'</td><td class="n">'+tpdCell(c)+'</td><td><span class="nowrap">'+(c.confirmedAt?esc(stamp(c.confirmedAt).split(',')[0]):'—')+'</span><div class="sub">'+(c.source==='master'?'Master sheet':esc(nameOf(c.confirmedBy)))+'</div></td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>'+(S.openHist.has(c.id)?histRow(c,12):'');}).join('')
+      :'<tr><td colspan="13" class="muted">No completed courses match these filters. Use Reset filters above to clear them.</td></tr>')+(S.me.isAdmin?'<tr class="addrow"><td colspan="13"><button class="addnew" data-act="add-actual"><b>+</b> Add completed course</button></td></tr>':'')+'</tbody></table></div></section>';
   if(list.length>shown.length)h+='<p class="sub">Showing the latest 300 of '+list.length+'. The totals and the Excel export cover all '+list.length+'. Pick a financial year or month to narrow the list.</p>';
   return h;
 }
@@ -1105,7 +1108,7 @@ function viewBatches(){
   var f=S.bf,q=f.q.trim().toLowerCase(),fy1=oneFY(f),isRun=f.view!=='standby';
   var running=S.courses.filter(function(c){return c.stage==='running';}),standby=S.courses.filter(function(c){return c.stage==='standby';});
   var all=isRun?running:standby;NUMSRC=all;
-  var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS))&&matchQ(c,q)&&datePass(c,f);}).sort(function(a,b){return eff(a)[isRun?'end':'start']<eff(b)[isRun?'end':'start']?-1:1;});
+  var list=all.filter(function(c){return pass(c,f,FKEYS.concat(NKEYS))&&matchQ(c,q)&&datePass(c,f);}).sort(function(a,b){return (eff(a).start||'')<(eff(b).start||'')?-1:(eff(a).start||'')>(eff(b).start||'')?1:((eff(a).end||'')<(eff(b).end||'')?-1:1);});
   list=applySort('bf',list);VIEW={list:list,kind:isRun?'running':'standby'};
   var dueR=running.filter(function(c){return runStatus(c)==='due'&&progFor(c);}).length,dueS=standby.filter(function(c){return sbStatus(c)==='due'&&progFor(c);}).length;
   var h='<div class="bswitch" role="group" aria-label="Batches"><button data-act="bview" data-v="running" aria-pressed="'+isRun+'"><b>Running batches</b><span>'+running.length+' running'+(dueR?' · '+dueR+' due to complete':'')+'</span></button><button data-act="bview" data-v="standby" aria-pressed="'+!isRun+'"><b>Upcoming batches</b><span>'+standby.length+' approved'+(dueS?' · '+dueS+' to start':'')+'</span></button></div>';
@@ -1116,9 +1119,9 @@ function viewBatches(){
   if(!isRun&&dueS&&S.me.isOwner)h+='<div class="note warn"><span><b>'+dueS+' upcoming batch'+(dueS>1?'es have':' has')+' reached the start day.</b> Click Batch started and confirm who turned up, to move '+(dueS>1?'them':'it')+' to Running batches.</span></div>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>'+(isRun?'No batches are running':'No upcoming batches')+'</h2><p>'+(isRun?'When operations click Batch started on an upcoming batch, it shows here until it is completed.':'When leadership approves a confirmed batch, it waits here until its start day.')+'</p></div></div>';
   var bs=sums(list);
-  var cols=12;
-  h+='<section class="panel"><div class="scroll">'+tblOpen('bf',[300,118,112,124,116,100,108,74,92,84,190,250],[8,9])+'<thead>'+totRow([totCount(bs.n,'batch'),'','','','','','',num(bs.days),num(bs.batch),totTpd(bs.tpd),'',''])+'<tr class="hrow">'+sth('bf','course','Course')+hf('bf','prog',[['ptype','Programme type']],'Programme')+hf('bf','gati',[['gati','Source']],'Source')+hf('bf','school',[['school','School']],'School')+hf('bf','campus',[['campus','Campus']],'Campus')+
-    hf('bf','start',[['smonths','Start month']],isRun?'Started':'Start','',fy1)+hf('bf','end',[['emonths','End month']],isRun?'Expected end':'End','',fy1)+hf('bf','ndays',[['ndays','Training days']],'Days','n')+hf('bf','nbatch',[['nbatch','Learners']],'Learners','n')+hf('bf','ntpd',[['ntpd','TP days']],'TP days','n')+sth('bf','prog2',isRun?'Progress':'Status')+'<th></th></tr></thead><tbody>'+
+  var cols=13;
+  h+='<section class="panel"><div class="scroll">'+tblOpen('bf',[300,118,112,124,116,100,108,84,74,92,84,190,250],[9,10])+'<thead>'+totRow([totCount(bs.n,'batch'),'','','','','','','',num(bs.days),num(bs.batch),totTpd(bs.tpd),'',''])+'<tr class="hrow">'+sth('bf','course','Course')+hf('bf','prog',[['ptype','Programme type']],'Programme')+hf('bf','gati',[['gati','Source']],'Source')+hf('bf','school',[['school','School']],'School')+hf('bf','campus',[['campus','Campus']],'Campus')+
+    hf('bf','start',[['smonths','Start month']],isRun?'Started':'Start','',fy1)+hf('bf','end',[['emonths','End month']],isRun?'Expected end':'End','',fy1)+hf('bf','tpm',[['emonths','Throughput month']],'TP month','',fy1)+hf('bf','ndays',[['ndays','Training days']],'Days','n')+hf('bf','nbatch',[['nbatch','Learners']],'Learners','n')+hf('bf','ntpd',[['ntpd','TP days']],'TP days','n')+sth('bf','prog2',isRun?'Progress':'Status')+'<th></th></tr></thead><tbody>'+
     (list.length?list.map(function(c){var e=eff(c),acts='';
       if(isRun){if(progFor(c)&&runStatus(c)==='due')acts+='<button class="sm primary" data-act="bdone" data-id="'+esc(c.id)+'">Batch completed</button>';}
       else if(progFor(c)){acts+='<button class="sm'+(sbStatus(c)==='due'?' primary':'')+'" data-act="bstart" data-id="'+esc(c.id)+'"'+(sbStatus(c)==='due'?'':' disabled title="Available from the start day"')+'>Batch started</button>';}
@@ -1127,7 +1130,7 @@ function viewBatches(){
       var bv=isRun&&c.batchSize!=null&&Number(c.batchSize)!==e.batch?'<div class="var">Planned '+num(c.batchSize)+'</div>':'';
       var who=isRun?(c.startedBy?esc(nameOf(c.startedBy)):'—'):(c.batchConfirmedBy?esc(nameOf(c.batchConfirmedBy))+' · '+esc(stamp(c.batchConfirmedAt).split(',')[0]):'—');
       return '<tr><td class="c-main">'+courseCell(c)+(!hasList(c)?'<div class="var">Learner list to be added</div>':'')+'</td>'+progCell(c)+'<td>'+gchip(c.gati)+'</td><td title="'+esc(c.school)+'">'+esc((c.school||'').replace(/^School of /,''))+'</td><td>'+esc(c.campus)+'<div class="sub nowrap">'+esc(modeShort(c.mode))+'</div></td>'+
-        '<td class="nowrap">'+nice(e.start)+sv+(isRun?'<div class="sub">by '+who+'</div>':tentTag(c))+'</td><td class="nowrap">'+nice(e.end)+ev+(isRun?'':tentTag(c))+'</td><td class="n">'+daysCell(c)+'</td><td class="n">'+num(e.batch)+bv+'</td><td class="n">'+tpdCell(c)+'</td><td class="prog">'+(isRun?progressCell(c)+'<div>'+statusPill(runStatus(c),c)+'</div>':statusPill(sbStatus(c),c)+'<div class="sub">Confirmed by '+who+'</div>')+'</td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
+        '<td class="nowrap">'+nice(e.start)+sv+(isRun?'<div class="sub">by '+who+'</div>':tentTag(c))+'</td><td class="nowrap">'+nice(e.end)+ev+(isRun?'':tentTag(c))+'</td>'+tpmCell(c)+'<td class="n">'+daysCell(c)+'</td><td class="n">'+num(e.batch)+bv+'</td><td class="n">'+tpdCell(c)+'</td><td class="prog">'+(isRun?progressCell(c)+'<div>'+statusPill(runStatus(c),c)+'</div>':statusPill(sbStatus(c),c)+'<div class="sub">Confirmed by '+who+'</div>')+'</td><td class="acts"><div class="actbox">'+acts+'</div></td></tr>';}).join('')
       :'<tr><td colspan="'+cols+'" class="muted">No batches match these filters. Use Reset filters above to clear them.</td></tr>')+'</tbody></table></div></section>';
   return h;}
 
@@ -1387,7 +1390,7 @@ function exportList(){
   if(run)head=head.concat(['Actual start','Expected end','Learners started']);
   if(a)head=head.concat(['Actual start','Actual end','Learners started','Throughput','Male','Female']);
   if(!a&&!run)head=head.concat(['Confidence','Approval stage']);
-  head=head.concat(['Training days','Saturday included','Sunday included','Throughput eligibility','TP days']);
+  head=head.concat(['Throughput month','Training days','Saturday included','Sunday included','Throughput eligibility','TP days']);
   var nlab=Math.max(3,Math.max.apply(null,v.list.map(function(c){return (c.labs||[]).length;}).concat([0])));
   for(var li=1;li<=nlab;li++)head.push('Lab '+li,'Lab '+li+' %');head.push('Classroom %');
   if(run||a)head=head.concat(['Placement eligible']);if(a)head=head.concat(['Registration numbers','Placed','Completed on','Completed by']);
@@ -1399,7 +1402,7 @@ function exportList(){
     if(run)r.push(xdate(e.start),xdate(e.end),e.batch);
     if(a)r.push(xdate(e.start),xdate(e.end),c.startBatch==null?'':Number(c.startBatch),e.batch,c.male==null?'':Number(c.male),c.female==null?'':Number(c.female));
     if(!a&&!run)r.push(confName(c.confidence),c.stage==='dropped'?'Dropped':sb?'Upcoming batch':stName[pipeStatus(c)]);
-    r.push(Math.round(p.days*10)/10,c.sat?'Yes':'No',c.sun?'Yes':'No',elig(c)?'Eligible':'Non-eligible',cnt?Math.round(p.days*e.batch):0);
+    r.push(e.end?monthLabel(e.end.slice(0,7)):'',Math.round(p.days*10)/10,c.sat?'Yes':'No',c.sun?'Yes':'No',elig(c)?'Eligible':'Non-eligible',cnt?Math.round(p.days*e.batch):0);
     var L=c.labs||[];for(var i=0;i<nlab;i++){r.push(L[i]?L[i].lab:'',L[i]?Number(L[i].pct):'');}r.push(c.classPct==null?'':Number(c.classPct));
     if(run||a)r.push(c.placement===true?'Yes':c.placement===false?'No':'');if(a)r.push(c.noRegno?'Not used':'Used',c.placement===true?plStats(c).placed:'',c.confirmedAt?xdate(c.confirmedAt.slice(0,10)):'',c.confirmedBy?nameOf(c.confirmedBy):'');
     var fn=function(k){return (c.files||[]).filter(function(x){return (x.kind||'')===k;}).map(function(x){return x.name;}).join(', ');};
@@ -1702,7 +1705,7 @@ document.addEventListener('click',function(ev){
   if(a==='daypop-close'){closeDayPop();return;}
   if(a==='calday'){closeDayPop();S.cal.view='day';S.cal.anchor=b.dataset.d;return render();}
   if(a==='calnav'){var dv=Number(b.dataset.v);if(S.cal.view==='month')return calMonthGo(dv===0?monthStart(today()):monthStart(S.cal.anchor,dv));if(S.cal.view==='week')return calMonthGo(dv===0?weekStart(today()):addDays(weekStart(S.cal.anchor),7*dv));if(dv===0)S.cal.anchor=today();else calStep(dv);S.cal.scrollKey='';return render();}
-  if(a==='reset'){var sc=b.dataset.scope,qi=$(sc+'-q'),vw=S[sc].view;S[sc]=defaults(sc);if(vw)S[sc].view=vw;if(sc!=='kf')S.online=false;S.openMs=null;if(qi)qi.value='';return render();}
+  if(a==='reset'){var sc=b.dataset.scope,qi=$(sc+'-q'),vw=S[sc].view;S.sort[sc]=null;S[sc]=defaults(sc);if(vw)S[sc].view=vw;if(sc!=='kf')S.online=false;S.openMs=null;if(qi)qi.value='';return render();}
   if(a==='export')return exportList();
   if(a==='dlg-close')return closeDlg();
   if(a==='add')return courseForm(null);
@@ -1795,6 +1798,7 @@ document.addEventListener('change',function(ev){var el=ev.target,d=el.dataset;
   if(el.name==='cf-ready'&&$('cf-labbox')){$('cf-labbox').hidden=!$('cf-ready-yes').checked;}
   if(el.id==='cf-ptype'){var k=el.value.split('|')[1];$('cf-ptother').hidden=!(k==='Other'||k==='C');if(!$('cf-ptother').hidden)$('cf-ptother').focus();}
   if(el.closest&&el.closest('#luf'))labSum('lu');
+  if((el.id==='cf-gati'||el.id==='cf-ptype')&&$('cf-ready-yes')&&!$('cf').dataset.id){var gv=$('cf-gati').value,pv=$('cf-ptype').value;if(gv==='N'||/\|FDP$/.test(pv)){$('cf-ready-yes').checked=true;if($('cf-labbox'))$('cf-labbox').hidden=false;}}
   if(el.closest&&el.closest('#cf')){calcPreview('cf');labSum('cf');}
   if(el.closest&&el.closest('#mf')){calcPreview('mf');labSum('mf');}
   if(el.closest&&el.closest('#sf'))calcPreview('sf');
@@ -2171,7 +2175,7 @@ var STATORD={awaiting:0,changes:1,review:2,approved:3,leadership:4};
 var SORTV={course:function(c){return String(c.title||'').toLowerCase();},prog:function(c){return String(c.programType||'').toLowerCase();},gati:function(c){return gatiName(c.gati).toLowerCase();},
   school:function(c){return String(c.school||'').toLowerCase();},campus:function(c){return String(c.campus||'');},start:function(c){return eff(c).start||'';},end:function(c){return eff(c).end||'';},
   ndays:function(c){return plan(c).days;},nbatch:function(c){return eff(c).batch;},ntpd:function(c){return tpdOf(c);},conf:function(c){return ({green:0,yellow:1,red:2})[c.confidence||'yellow'];},
-  status:function(c){return STATORD[pipeStatus(c)]||0;},prog2:function(c){return c.stage==='running'?runStatus(c):sbStatus(c);},confirmed:function(c){return c.confirmedAt||'';},
+  status:function(c){return STATORD[pipeStatus(c)]||0;},tpm:function(c){return (eff(c).end||'').slice(0,7);},prog2:function(c){return c.stage==='running'?runStatus(c):sbStatus(c);},confirmed:function(c){return c.confirmedAt||'';},
   placed:function(c){return plStats(c).placed;},ppct:function(c){var o=plStats(c);return o.tot?o.placed/o.tot:0;},labs:function(c){return labsText(c.labs,c.classPct);}};
 S.sort={};
 function applySort(scope,list){var s=S.sort[scope];if(!s||!SORTV[s.k])return list;var g=SORTV[s.k],d=s.dir==='desc'?-1:1;
@@ -2200,7 +2204,7 @@ function comboMove(d){var pop=$('cf-combo');if(!pop||pop.hidden)return comboShow
 
 /* ----- table columns: fixed widths, drag the header edge to resize, double-click it to fit ----- */
 function colW(){if(!S.colw){try{S.colw=JSON.parse(localStorage.getItem('colw')||'{}')||{};}catch(e){S.colw={};}}return S.colw;}
-function tblOpen(k,defs,hl){var o=colW()[k]||[],ws=defs.map(function(d,i){return o[i]||d;}),sum=ws.reduce(function(a,b){return a+b;},0);
+function tblOpen(k,defs,hl){k=k+'#'+defs.length;var o=colW()[k]||[],ws=defs.map(function(d,i){return o[i]||d;}),sum=ws.reduce(function(a,b){return a+b;},0);
   return '<table class="fixed" data-tk="'+k+'"'+(hl?' data-hl="'+hl.join(',')+'"':'')+' style="width:max(100%,'+sum+'px)"><colgroup>'+ws.map(function(w){return '<col style="width:'+w+'px">';}).join('')+'</colgroup>';}
 /* Tint the learner / throughput and TP days columns, heading to last row. */
 function markHl(){[].forEach.call(document.querySelectorAll('#main table.fixed[data-hl]'),function(t){var ix=t.dataset.hl.split(',').map(Number),n=t.querySelectorAll('col').length;
