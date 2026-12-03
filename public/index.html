@@ -84,6 +84,15 @@ textarea{min-height:64px;resize:vertical}
 .check{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);min-height:34px;cursor:pointer;font-size:13px}
 .check input{margin:0}
 .spacer{flex:1 1 auto}
+.fact{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;align-self:flex-end}
+.fact .hfhint{font-size:11.5px;color:var(--ink-3);margin-right:4px}
+.yn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:34px}
+.ynb{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border:1px solid var(--line-2);border-radius:999px;cursor:pointer;font-size:13px;background:var(--surface);user-select:none}
+.ynb:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.ynb input{margin:0}
+.yn-h{display:none;font-size:12px;color:var(--ink-3)}
+.yn-row:has(input[value=yes]:checked) .h-yes,.yn-row:has(input[value=no]:checked) .h-no{display:inline}
+table.fixed tr.totrow td:first-child{background:var(--surface-2)}
 
 button{font:inherit;cursor:pointer;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:6px 11px;min-height:34px;font-weight:500}
 button:hover{border-color:var(--ink-3)}
@@ -155,6 +164,7 @@ tr.hist > td{background:var(--surface-2);padding:10px 14px}
 .gchip b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-head);font-size:12px}
 .tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;background:var(--surface-2);color:var(--ink-3);vertical-align:middle}
 .var{color:var(--warn-ink);font-size:12px}
+table.fixed td .var{font-size:11px;white-space:normal;line-height:1.25}
 
 .bar{display:flex;gap:2px;height:8px;min-width:120px;align-items:stretch}
 .bar i{display:block;border-radius:4px;min-width:2px}
@@ -709,7 +719,10 @@ function isLead(){return hasRole('lead')||S.me.isAdmin;}
 function canLead(c){return c.stage==='pipeline'&&isLead()&&pipeStatus(c)==='leadership';}
 /* Anyone involved (program team, leadership, course production, GATI heads) can add messages to any course's log. */
 function canNote(c){return S.me.isAdmin||S.me.isOwner||hasRole('lead')||hasRole('cp')||myGatis().length>0;}
-function myTurn(c){return canUpload(c)||canReview(c)||canConfirmBatch(c)||canLead(c)||(c.stage==='standby'&&progFor(c)&&sbStatus(c)==='due')||(c.stage==='running'&&progFor(c)&&runStatus(c)==='due');}
+/* "Your turn" means the step is this person's job (the admin can act on everything, but is only prompted for their own roles). */
+function realGati(c){return myGatis().indexOf(c.gati)>=0;}
+function realProg(c){return hasRole('program')&&progFor(c);}
+function myTurn(c){return (canUpload(c)&&hasRole('cp'))||(canReview(c)&&realGati(c))||(canConfirmBatch(c)&&realGati(c))||(canLead(c)&&hasRole('lead'))||(c.stage==='standby'&&realProg(c)&&sbStatus(c)==='due')||(c.stage==='running'&&realProg(c)&&runStatus(c)==='due');}
 function canDrop(c){return S.me.isAdmin||(c.stage==='pipeline'&&ownsGati(c))||(c.stage==='standby'&&progFor(c));}
 
 /* ---------- periods ---------- */
@@ -804,7 +817,7 @@ function positionPop(){var pop=document.querySelector('.hpop');if(!pop)return;if
   if(below>=240||below>=above){pop.style.top=(r.bottom+4)+'px';pop.style.maxHeight=Math.max(160,Math.min(470,below))+'px';}
   else{var mh=Math.min(470,above);pop.style.maxHeight=mh+'px';pop.style.top=Math.max(8,r.top-4-Math.min(h,mh))+'px';}}
 window.addEventListener('scroll',positionPop,true);window.addEventListener('resize',positionPop);
-function setMs(id,sel){var p=id.split('-');S[p[0]][p[1]]=sel;}
+function setMs(id,sel){var p=id.split('-');S[p[0]][p[1]]=sel;if(p[0]==='f'&&(p[1]==='mcats'||p[1]==='tcats')){S.f.mcats=sel;S.f.tcats=sel;}}
 /* When a whole month (or all months) is ticked or unticked, its single-day picks are cleared. */
 function clearDays(id,mi){var p=id.split('-'),f=S[p[0]],dk=DXK[p[1]];if(!f||!dk||!f[dk])return;if(mi==null){f[dk]=null;return;}var ex={};for(var d in f[dk])if(String(monIdx(d))!==String(mi))ex[d]=1;f[dk]=Object.keys(ex).length?ex:null;}
 function getMs(id){var p=id.split('-');return S[p[0]][p[1]];}
@@ -970,7 +983,7 @@ function viewDashboard(){
   var gend=sel.indexOf('done')>=0?'<span class="d">Throughput (completed): '+num(male)+' male · '+num(female)+' female'+(tot.tp.done-male-female>0?' · '+num(tot.tp.done-male-female)+' not recorded':'')+'</span>':'';
   var h='<section class="panel"><div class="panel-b filters">'+
     ms('f','fys','Financial year')+
-    ms('f','months','Period',oneFY(f))+commonFilters('f')+ms('f','mcats','Category')+ms('f','elig','Throughput eligibility')+onlineCheck()+resetBtn('f')+'</div></section>';
+    ms('f','months','Period',oneFY(f))+commonFilters('f')+ms('f','mcats','Category')+ms('f','elig','Throughput eligibility')+onlineCheck()+'<div class="fact">'+resetBtn('f')+'</div></div></section>';
   if(!S.courses.length)return h+'<div class="panel"><div class="empty"><h2>No courses yet</h2><p>Once GATI heads add courses to the pipeline, monthly throughput and throughput days appear here.</p>'+(canAdd()?'<button class="primary" data-act="add">Add the first pipeline course</button>':'')+'</div></div>';
   if(!months.length)return h+'<div class="panel"><div class="empty"><h2>No months selected</h2><p>Pick at least one financial year and one month in the filters above.</p></div></div>';
   h+='<section class="kpis">'+
@@ -1063,11 +1076,11 @@ function viewPipeline(){
   var list=(dropped?drops:active).filter(function(c){return pass(c,f,FKEYS.concat(NKEYS,dropped?[]:['conf','status']))&&matchQ(c,q)&&datePass(c,f);})
     .sort(function(a,b){return (a.plannedStart||'')<(b.plannedStart||'')?-1:1;});
   list=applySort('pf',list);VIEW={list:list,kind:'pipeline'};
-  var up=active.filter(canUpload).length,rv=active.filter(canReview).length,cb=active.filter(canConfirmBatch).length;
+  var up=active.filter(function(c){return canUpload(c)&&hasRole('cp');}).length,rv=active.filter(function(c){return canReview(c)&&realGati(c);}).length,cb=active.filter(function(c){return canConfirmBatch(c)&&realGati(c);}).length;
   var h='<section class="panel"><div class="panel-b filters">'+fyFilter('pf')+ms('pf','campus','Campus')+ms('pf','mode','Mode')+
     '<label class="fld"><span>Search</span><input type="search" id="pf-q" data-pf="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+
     '<div class="fld"><span>Show</span><div class="seg"><button data-act="pview" data-v="active" aria-pressed="'+!dropped+'">Active · '+active.length+'</button><button data-act="pview" data-v="dropped" aria-pressed="'+dropped+'">Dropped · '+drops.length+'</button></div></div>'+
-    onlineCheck()+resetBtn('pf')+hfHint()+'<span class="spacer"></span>'+exportBtn()+'<button type="button" class="infobtn" aria-label="How the pipeline works"'+tip('How the pipeline works\n\n1. GATI head adds the course\n2. Course production uploads the course\n3. GATI head confirms it or asks for changes\n4. GATI head confirms the batch\n5. Leadership approves it, and it moves to Batches · Upcoming batches\n\nIf the GATI head already has the course outline, they say so when adding it, and steps 2 and 3 are skipped.')+'>i</button>'+(canAdd()?'<button class="primary" data-act="add">Add pipeline course</button>':'')+'</div></section>';
+    onlineCheck()+'<div class=\"fact\">'+hfHint()+resetBtn('pf')+exportBtn()+'<button type="button" class="infobtn" aria-label="How the pipeline works"'+tip('How the pipeline works\n\n1. GATI head adds the course\n2. Course production uploads the course\n3. GATI head confirms it or asks for changes\n4. GATI head confirms the batch\n5. Leadership approves it, and it moves to Batches · Upcoming batches\n\nIf the GATI head already has the course outline, they say so when adding it, and steps 2 and 3 are skipped.')+'>i</button>'+(canAdd()?'<button class="primary" data-act="add">Add pipeline course</button>':'')+'</div></div></section>';
   if(!dropped){
     if(up)h+='<div class="note warn"><span><b>'+up+' course'+(up>1?'s need':' needs')+' a course upload.</b> Open the log, attach the course files and send them to the GATI head.</span></div>';
     if(rv)h+='<div class="note warn"><span><b>'+rv+' uploaded course'+(rv>1?'s are':' is')+' waiting for your review.</b> Open the log to confirm it or ask for changes.</span></div>';
@@ -1100,7 +1113,7 @@ function viewActuals(){
   list=applySort('af',list);VIEW={list:list,kind:'completed'};
   var h='<section class="panel"><div class="panel-b filters">'+fyFilter('af')+ms('af','campus','Campus')+ms('af','mode','Mode')+ms('af','elig','Throughput')+
     '<label class="fld"><span>Search</span><input type="search" id="af-q" data-af="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+seg+
-    onlineCheck()+resetBtn('af')+hfHint()+'<span class="spacer"></span>'+exportBtn()+(S.me.isAdmin?'<button class="primary" data-act="add-actual">Add completed course</button>':'')+'</div></section>';
+    onlineCheck()+'<div class=\"fact\">'+hfHint()+resetBtn('af')+exportBtn()+(S.me.isAdmin?'<button class="primary" data-act="add-actual">Add completed course</button>':'')+'</div></div></section>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No completed courses yet</h2><p>When operations complete a running batch, it moves here and is locked.</p></div></div>';
   var as=sums(list);
   var shown=list.slice(0,300);
@@ -1135,7 +1148,7 @@ function viewBatches(){
   var h='<div class="bswitch" role="group" aria-label="Batches"><button data-act="bview" data-v="running" aria-pressed="'+isRun+'"><b>Running batches</b><span>'+running.length+' running'+(dueR?' · '+dueR+' due to complete':'')+'</span></button><button data-act="bview" data-v="standby" aria-pressed="'+!isRun+'"><b>Upcoming batches</b><span>'+standby.length+' approved'+(dueS?' · '+dueS+' to start':'')+'</span></button></div>';
   h+='<section class="panel"><div class="panel-b filters">'+ms('bf','fys','Financial year')+ms('bf','campus','Campus')+ms('bf','mode','Mode')+
     '<label class="fld"><span>Search</span><input type="search" id="bf-q" data-bf="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+
-    onlineCheck()+resetBtn('bf')+hfHint()+'<span class="spacer"></span>'+exportBtn()+(S.me.isOwner&&!isRun?'<button class="primary" data-act="add-upcoming">Add upcoming batch</button>':'')+'</div></section>';
+    onlineCheck()+'<div class=\"fact\">'+hfHint()+resetBtn('bf')+exportBtn()+(S.me.isOwner&&!isRun?'<button class="primary" data-act="add-upcoming">Add upcoming batch</button>':'')+'</div></div></section>';
   if(isRun&&dueR&&S.me.isOwner)h+='<div class="note warn"><span><b>'+dueR+' running batch'+(dueR>1?'es have':' has')+' reached the end day.</b> Click Batch completed to confirm the final numbers and move '+(dueR>1?'them':'it')+' to Throughput.</span></div>';
   if(!isRun&&dueS&&S.me.isOwner)h+='<div class="note warn"><span><b>'+dueS+' upcoming batch'+(dueS>1?'es have':' has')+' reached the start day.</b> Click Batch started and confirm who turned up, to move '+(dueS>1?'them':'it')+' to Running batches.</span></div>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>'+(isRun?'No batches are running':'No upcoming batches')+'</h2><p>'+(isRun?'When operations click Batch started on an upcoming batch, it shows here until it is completed.':'When leadership approves a confirmed batch, it waits here until its start day.')+'</p></div></div>';
@@ -1199,7 +1212,7 @@ function viewCalendar(){
     '<div class="fld"><span>View</span><div class="seg" role="group" aria-label="Calendar view">'+CALV.map(function(x){return '<button data-act="calv" data-v="'+x[0]+'" aria-pressed="'+(v===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
     '<div class="fld"><span>Go to</span><div class="calnav"><button data-act="calnav" data-v="-1" aria-label="Previous">‹</button><button data-act="calnav" data-v="0">Today</button><button data-act="calnav" data-v="1" aria-label="Next">›</button><input type="date" id="cal-date" data-cal="date" value="'+esc(S.cal.anchor)+'" aria-label="Pick a date"></div></div>'+
     (v==='week'||v==='month'?'<label class="fld"><span>Group by</span><select id="cal-group" data-cal="group">'+groups.map(function(g){return '<option value="'+g[0]+'"'+(S.cal.group===g[0]?' selected':'')+'>'+g[1]+'</option>';}).join('')+'</select></label>':'')+
-    ms('kf','kind','Show')+ms('kf','gati','Source')+ms('kf','school','School')+ms('kf','campus','Campus')+ms('kf','mode','Mode')+ms('kf','ptype','Programme type')+resetBtn('kf')+'</div></section>';
+    ms('kf','kind','Show')+ms('kf','gati','Source')+ms('kf','school','School')+ms('kf','campus','Campus')+ms('kf','mode','Mode')+ms('kf','ptype','Programme type')+'<div class="fact">'+resetBtn('kf')+'</div></div></section>';
   var leg='<div class="legend">'+CATSER.map(function(x){return '<span><i class="sw" style="background:'+x.c+'"></i>'+esc(x.n)+'</span>';}).join('')+'<span><i class="sw sw-online"></i>Online</span></div>';
   if(v==='day'){CAL=null;return h+calDay(list,r[0],leg);}
   if(v==='year')return h+calYear(list,r);
@@ -1466,7 +1479,10 @@ function viewSetup(){
 /* ---------- dialogs ---------- */
 function openDlg(html){var d=$('dlg');d.classList.remove('xl');d.innerHTML=html;if(!d.open)d.showModal();}
 function closeDlg(){var d=$('dlg');if(d.open)d.close();d.innerHTML='';d.classList.remove('xl');PL=null;SEL=null;}
-function plcField(p,v){return '<div class="fld wide"><span>Placement eligible?'+(p==='mf'?' · choose one':'')+'</span><div class="ready-opts"><label class="check"><input type="radio" name="'+p+'-plc" id="'+p+'-plc-yes"'+(v===true?' checked':'')+'>Yes · placement support is given; tracked on the Placements tab</label><label class="check"><input type="radio" name="'+p+'-plc" id="'+p+'-plc-no"'+(v===false?' checked':'')+'>No</label></div></div>';}
+/* A short Yes / No question; the hint beside it follows the answer. */
+function yn(name,idYes,idNo,label,v,hYes,hNo,wide){return '<div class="fld'+(wide?' wide':'')+' yn"><span>'+label+'</span><div class="yn-row"><label class="ynb"><input type="radio" name="'+name+'" id="'+idYes+'" value="yes"'+(v===true?' checked':'')+'>Yes</label><label class="ynb"><input type="radio" name="'+name+'" id="'+idNo+'" value="no"'+(v===false?' checked':'')+'>No</label>'+(hYes?'<span class="yn-h h-yes">'+hYes+'</span>':'')+(hNo?'<span class="yn-h h-no">'+hNo+'</span>':'')+'</div></div>';}
+function plcField(p,v){return yn(p+'-plc',p+'-plc-yes',p+'-plc-no','Placement eligible?',v,'Tracked on the Placements tab','',true);}
+function plcFieldOld(p,v){return '<div class="fld wide"><span>Placement eligible?'+(p==='mf'?' · choose one':'')+'</span><div class="ready-opts"><label class="check"><input type="radio" name="'+p+'-plc" id="'+p+'-plc-yes"'+(v===true?' checked':'')+'>Yes · placement support is given; tracked on the Placements tab</label><label class="check"><input type="radio" name="'+p+'-plc" id="'+p+'-plc-no"'+(v===false?' checked':'')+'>No</label></div></div>';}
 function genderHTML(p,c){return '<label class="fld"><span>Male</span><input type="number" id="'+p+'-male" min="0" step="1" value="'+esc(c&&c.male!=null?c.male:'')+'"></label><label class="fld"><span>Female</span><input type="number" id="'+p+'-female" min="0" step="1" value="'+esc(c&&c.female!=null?c.female:'')+'"></label>';}
 function extrasHTML(p,c){return genderHTML(p,c)+labsHTML(p,c,false);}
 /* Lab utilisation: up to three labs plus the classroom, adding up to 100%. */
@@ -1505,14 +1521,14 @@ function courseForm(c,newActual){
   var isU=newActual==='standby',isA=newActual===true||(c&&c.stage==='actual'),isR=c&&c.stage==='running',e=c?eff(c):{start:'',end:'',batch:''},fix=c&&c.stage==='pipeline'&&pipeStatus(c)!=='awaiting'&&!(c.courseReady&&pipeStatus(c)==='approved')&&!S.me.isAdmin?' disabled':'',showReady=!newActual&&(!c||(c.stage==='pipeline'&&(pipeStatus(c)==='awaiting'||(c.courseReady&&pipeStatus(c)==='approved'))));
   var gl=S.me.isOwner?GATI.map(function(g){return g.k;}):myGatis();
   var gsel=c?(c.gati||''):(gl.length===1?gl[0]:'');
-  var ptc=c&&c.ptCat||'',ptk=c&&c.ptCode||'',ptSel=ptc&&ptk?ptc+'|'+ptk:'',ptOther=ptk==='Other'||ptk==='C';
+  var ptc=c&&c.ptCat||'',ptk=c&&c.ptCode||'',ptSel=ptc?ptc+'|'+(ptk||''):'',ptOther=ptk==='Other'||ptk==='C';
   var showLabs=!isA&&!isR&&!(showReady&&!(c&&c.courseReady));
   openDlg('<form class="dlg" id="cf" novalidate data-id="'+esc(c?c.id:'')+'" data-na="'+(isU?'u':newActual?1:0)+'"><h2>'+(c?(isA?'Edit locked record':isR?'Edit running batch':c.stage==='standby'?'Edit upcoming batch':'Edit pipeline course'):(isU?'Add upcoming batch':newActual?'Add a completed course to Throughput':'Add pipeline course'))+'</h2>'+(fix?'<p class="sub">Course production has started on this course, so its name, GATI source and school are fixed. Dates, numbers and other details can still change.</p>':'')+(isU?'<p class="sub">For a confirmed batch that does not go through the pipeline. It goes straight to Upcoming batches, and operations start it with Batch started on the day.</p>':'')+(newActual===true?'<p class="sub">For a course that has already run and was never in the pipeline. It is saved as a locked actual record.</p>':'')+'<div class="fgrid">'+
     '<div class="fld wide"><span>Course name · choose from the list</span><div class="combo"><input type="text" id="cf-title" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="cf-combo" placeholder="Start typing, for example: leader" data-custom="'+(c&&c.title&&!canonName(c.title)?'1':'')+'" value="'+esc(c?c.title:'')+'" maxlength="200"'+fix+'><div class="combo-pop" id="cf-combo" role="listbox" hidden></div></div></div>'+
     '<label class="fld"><span>Client / source organisation</span><input type="text" id="cf-client" value="'+esc(c?c.client:'')+'" maxlength="160" placeholder="Who is sending the learners"></label>'+
     '<label class="fld"><span>Batch / code</span><input type="text" id="cf-batchcode" value="'+esc(c?c.batch:'')+'" maxlength="80" placeholder="e.g. Batch 6, FDP Batch 14"></label>'+
     '<label class="fld"><span>Source</span><select id="cf-gati"'+fix+'>'+opts(GATI.filter(function(g){return gl.indexOf(g.k)>=0||(c&&c.gati===g.k);}).map(function(g){return {k:g.k,n:gatiLong(g)};}),gsel,S.me.isOwner?'Unassigned':(gl.length===1?null:'Choose'))+'</select></label>'+
-    '<div class="fld"><span>Programme type</span><div class="ptwrap"><select id="cf-ptype"><option value="">'+(c&&c.programType&&!ptSel?esc('Choose · now '+c.programType):'Choose')+'</option>'+PTYPES.map(function(g){return '<optgroup label="'+esc(g.n+' ('+g.k+')')+'">'+g.items.concat([['Other','Other · describe it']]).map(function(it){var v=g.k+'|'+it[0];return '<option value="'+esc(v)+'"'+(v===ptSel?' selected':'')+'>'+esc(it[0]==='Other'?g.k+' - Other (describe it)':ptOptText(g.k,it))+'</option>';}).join('')+'</optgroup>';}).join('')+'</select><input type="text" id="cf-ptother" maxlength="80" placeholder="Describe the programme" value="'+esc(c&&c.ptOther||'')+'"'+(ptOther?'':' hidden')+'></div></div>'+
+    '<div class="fld"><span>Programme type</span><div class="ptwrap"><select id="cf-ptype"><option value="">'+(c&&c.programType&&!ptSel?esc('Choose · now '+c.programType):'Choose')+'</option>'+PTYPES.map(function(g){return '<optgroup label="'+esc(g.n+' ('+g.k+')')+'">'+'<option value="'+g.k+'|"'+(ptSel===g.k+'|'?' selected':'')+'>'+esc(g.k+' - '+g.n+' · category only')+'</option>'+g.items.concat([['Other','Other · describe it']]).map(function(it){var v=g.k+'|'+it[0];return '<option value="'+esc(v)+'"'+(v===ptSel?' selected':'')+'>'+esc(it[0]==='Other'?g.k+' - Other (describe it)':ptOptText(g.k,it))+'</option>';}).join('')+'</optgroup>';}).join('')+'</select><input type="text" id="cf-ptother" maxlength="80" placeholder="Describe the programme" value="'+esc(c&&c.ptOther||'')+'"'+(ptOther?'':' hidden')+'></div></div>'+
     '<label class="fld"><span>School</span><select id="cf-school"'+fix+'>'+opts(cfg().schools.concat(c&&c.school&&cfg().schools.indexOf(c.school)<0?[c.school]:[]),c?c.school:'','Choose')+'</select></label>'+
     '<label class="fld"><span>Campus</span><select id="cf-campus">'+opts(isU||(c&&c.stage!=='pipeline'&&!S.me.isAdmin&&!ownsGati(c))?myCampuses().concat(c&&c.campus&&myCampuses().indexOf(c.campus)<0?[c.campus]:[]):CAMPUSES,c?c.campus:'','Choose')+'</select></label>'+
     '<label class="fld"><span>Mode</span><select id="cf-mode">'+opts(MODES,c?c.mode:'Campus',null)+'</select></label>'+
@@ -1523,9 +1539,9 @@ function courseForm(c,newActual){
     '<div class="fld"><span>Training days · worked out from the dates</span><div class="tdwrap"><input type="number" id="cf-td" min="0" step="1" aria-label="Training days" data-auto="'+(c&&c.trainingDays?0:1)+'" value="'+esc(c&&c.trainingDays?c.trainingDays:'')+'"'+(c&&c.trainingDays?'':' readonly')+'><button type="button" class="sm" data-act="td-toggle">'+(c&&c.trainingDays?'Use dates':'Change')+'</button></div></div>'+
     (isA||isR?'':'<label class="check wide"><input type="checkbox" id="cf-tent"'+(c&&c.tentative?' checked':'')+'>Dates are tentative · shown as Tentative until confirmed</label>')+
     '<div class="wide incl"><span class="lab">Include</span><label class="check"><input type="checkbox" id="cf-sat"'+(c&&c.sat?' checked':'')+'>Saturday</label><label class="check"><input type="checkbox" id="cf-sun"'+(c&&c.sun?' checked':'')+'>Sunday</label><span class="sub">as training days</span></div>'+
-    '<div class="fld wide"><span>Throughput</span><div class="ready-opts"><label class="check"><input type="radio" name="cf-elig" id="cf-elig" value="yes"'+(!c||c.tpEligible!==false?' checked':'')+'>Eligible for throughput</label><label class="check"><input type="radio" name="cf-elig" id="cf-elig-no" value="no"'+(c&&c.tpEligible===false?' checked':'')+'>Non-eligible for throughput · left out of throughput and throughput days</label></div></div>'+
+    yn('cf-elig','cf-elig','cf-elig-no','Throughput eligible?',!c||c.tpEligible!==false,'','Left out of throughput and TP days')+
     (isA||isR?plcField('cf',c?c.placement:null):'')+
-    (showReady?'<div class="fld wide"><span>Do we have course outline?</span><div class="ready-opts"><label class="check"><input type="radio" name="cf-ready" id="cf-ready-no" value="no"'+(c&&c.courseReady?'':' checked')+'>Request from course production</label><label class="check"><input type="radio" name="cf-ready" id="cf-ready-yes" value="yes"'+(c&&c.courseReady?' checked':'')+'>Already have course outline</label></div></div>':'')+
+    (showReady?yn('cf-ready','cf-ready-yes','cf-ready-no','Course outline available?',!!(c&&c.courseReady),'Course available · course production skipped','Request from course production'):'')+
     (isA?extrasHTML('cf',c):isR?'':labsHTML('cf',c,!showLabs))+
     '<label class="fld wide"><span>Notes</span><textarea id="cf-notes" maxlength="600">'+esc(c?c.notes:'')+'</textarea></label></div>'+
     '<div class="calc" id="cf-calc"></div><p class="err" id="cf-err" hidden></p>'+
@@ -1608,7 +1624,7 @@ function submitCourse(form){
   if(e<s)return showErr('cf','The end date is before the start date.');
   if(!(b>=1))return showErr('cf','Enter the number of learners.');
   var pts=$('cf-ptype').value;if(pts){var pp=pts.split('|'),po=$('cf-ptother').value.trim();if((pp[1]==='Other'||pp[1]==='C')&&!po)return showErr('cf','Describe the programme type.');
-    v.ptCat=pp[0];v.ptCode=pp[1];v.ptOther=(pp[1]==='Other'||pp[1]==='C')?po:null;v.programType=ptLabel(pp[0],pp[1],v.ptOther);}
+    v.ptCat=pp[0];v.ptCode=pp[1]||null;v.ptOther=(pp[1]==='Other'||pp[1]==='C')?po:null;v.programType=ptLabel(pp[0],pp[1],v.ptOther);}
   else if(!c)return showErr('cf','Choose the programme type.');
   var lb=$('cf-labbox');if(lb&&!lb.hidden&&!isA){var lx=readLabs('cf',!c||c.stage==='pipeline'?needsLabs(v.mode):false);if(lx.err)return showErr('cf',lx.err);v.labs=lx.labs;v.classPct=lx.classPct;}
   if(isA&&e>today())return showErr('cf','An actual end date cannot be in the future.');
@@ -1715,6 +1731,7 @@ document.addEventListener('click',function(ev){
   if(!inMs&&S.openMs){S.openMs=null;render();}
   if(!ev.target.closest('.atpop,.atbtn'))atClose();
   if(!ev.target.closest('.combo'))comboHide();
+  if(ev.target&&ev.target.id==='cf-title'&&!ev.target.disabled)comboShow();
   if(!b)return;var a=b.dataset.act,id=b.dataset.id,c=id?byId(id):null,mid=b.dataset.ms;
   if(a==='ms-toggle'){S.openMs=S.openMs===mid?null:mid;return render();}
   if(a==='ms-all'){var cur=getMs(mid),op=MSOPTS[mid]||[],isAll=!cur||op.every(function(o){return cur[o.k];});setMs(mid,isAll?{}:null);clearDays(mid);return render();}
@@ -1854,7 +1871,7 @@ function tipShow(t,x,y){if(!tipEl){tipEl=document.createElement('div');tipEl.cla
   tipEl.style.left=Math.max(8,Math.min(x+14,window.innerWidth-w-8))+'px';tipEl.style.top=(y+18+hh>window.innerHeight?Math.max(8,y-hh-10):y+18)+'px';}
 document.addEventListener('mouseover',function(ev){if(tipPin)return;var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t)tipShow(t,ev.clientX,ev.clientY);else tipHide();});
 document.addEventListener('mousemove',function(ev){if(tipPin||!tipEl||tipEl.hidden)return;var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t)tipShow(t,ev.clientX,ev.clientY);});
-document.addEventListener('focusin',function(ev){if(ev.target&&ev.target.id==='cf-title')comboShow();var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t){var r=t.getBoundingClientRect();tipShow(t,r.left,r.bottom-10);}});
+document.addEventListener('focusin',function(ev){var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t){var r=t.getBoundingClientRect();tipShow(t,r.left,r.bottom-10);}});
 document.addEventListener('focusout',function(){if(!tipPin&&tipEl)tipEl.hidden=true;});
 document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('.ftip.pinlist'))return;var cl=ev.target.closest&&ev.target.closest('[data-clist]');if(cl){if(tipPin===cl){tipHide();return;}tipHide();clShow(cl);return;}var t=ev.target.closest&&ev.target.closest('[data-tip]');if(t&&!ev.target.closest('[data-act]')){if(tipPin===t){tipHide();return;}tipPin=null;tipShow(t,ev.clientX,ev.clientY);tipPin=t;}else if(tipPin)tipHide();});
 document.addEventListener('paste',function(ev){var el=ev.target.closest&&ev.target.closest('[data-pr]');if(el&&PL&&!PL.ro)plPaste(ev,el);});
@@ -1946,7 +1963,7 @@ function viewPlacements(){
   list=applySort('plf',list);VIEW={list:list,kind:'placements'};
   var h='<section class="panel"><div class="panel-b filters">'+ms('plf','fys','Financial year')+ms('plf','campus','Campus')+ms('plf','gati','Source')+ms('plf','school','School')+ms('plf','ptype','Programme type')+ms('plf','pbatch','Batch')+ms('plf','pbr','Package bracket')+ms('plf','mode','Mode')+
     '<label class="fld"><span>Search</span><input type="search" id="plf-q" data-plf="q" placeholder="Course, client, batch, school" value="'+esc(f.q)+'"></label>'+
-    resetBtn('plf')+hfHint()+'<span class="spacer"></span>'+exportBtn()+'</div></section>';
+    '<div class=\"fact\">'+hfHint()+resetBtn('plf')+exportBtn()+'</div></div></section>';
   if(!all.length)return h+'<div class="panel"><div class="empty"><h2>No placement batches yet</h2><p>When operations start or complete a batch and answer Yes to Placement eligible, the batch appears here. A completed course can also be marked placement eligible from Edit on the Throughput tab.</p></div></div>';
   var T={b:list.length,tot:0,placed:0,proc:0,notp:0,opt:0,hs:0,br:{},cos:{}};PBR.forEach(function(b){T.br[b]=0;});
   list.forEach(function(c){var o=plStats(c);T.tot+=o.tot;T.placed+=o.placed;T.proc+=o.proc;T.notp+=o.notp;T.opt+=o.opt;T.hs+=o.hs;PBR.forEach(function(b){T.br[b]+=o.br[b];});for(var k in o.cos)T.cos[k]=1;});
